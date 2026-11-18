@@ -337,6 +337,7 @@ namespace Fluent11Helper
                 CoverFormat.Configure(PlayniteApi, () => settings.Settings.ListUseIcons);
                 PosterCovers.Register(GetPluginUserDataPath(), () => settings.Settings);
                 TrailerThumbnails.Register(GetPluginUserDataPath());
+                TileClip.Register();
                 ScreenshotStrip.Register(PlayniteApi, () => settings.Settings);
                 MediaViewer.Register(themeDir);
                 SystemRequirements.Register(GetPluginUserDataPath(), () => settings.Settings);
