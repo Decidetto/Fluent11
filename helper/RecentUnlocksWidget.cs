@@ -4,6 +4,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Markup;
@@ -16,8 +17,14 @@ namespace Fluent11Helper
         private const string WidgetFile = "Fluent11\\Widgets\\Fluent11WidgetRecentUnlocks.xaml";
         private const int ShowcaseCount = 6;
 
+        private readonly IPlayniteAPI api;
         private ItemsControl showcase;
-        private object rarityList;
+        private int loadVersion;
+
+        public RecentUnlocksWidget(IPlayniteAPI api)
+        {
+            this.api = api;
+        }
 
         public FrameworkElement Load(string themeDir)
         {
@@ -30,7 +37,6 @@ namespace Fluent11Helper
                 }
 
                 showcase = root.FindName("Showcase") as ItemsControl;
-                rarityList = null;
                 return root;
             }
             catch (Exception e)
@@ -48,29 +54,34 @@ namespace Fluent11Helper
                 return;
             }
 
-            var all = Reflect.GetMember(data, "AllAchievementsRarityAsc");
-            if (all != null && ReferenceEquals(all, rarityList))
+            var version = ++loadVersion;
+            Task.Run(() => LoadRarestUnlocked(api, ShowcaseCount)).ContinueWith(task =>
             {
-                return;
+                if (version != loadVersion)
+                {
+                    return;
+                }
+
+                if (task.Exception != null)
+                {
+                    logger.Error(task.Exception.GetBaseException(), "Fluent 11: failed to read the rarest unlocked achievements, showing recent ones.");
+                }
+
+                showcase.ItemsSource = task.Exception == null && task.Result != null ? task.Result
+                    : (Reflect.GetMember(data, "RarestRecentUnlocksTop10") as IEnumerable)?.Cast<object>().Take(ShowcaseCount).ToList();
+            }, TaskScheduler.FromCurrentSynchronizationContext());
+        }
+
+        private static List<object> LoadRarestUnlocked(IPlayniteAPI api, int count)
+        {
+            var service = AchievementQueries.Service(api);
+            if (!AchievementQueries.IsAvailable(service))
+            {
+                return null;
             }
 
-            rarityList = all;
-            List<object> items;
-            if (all is IEnumerable list)
-            {
-                items = list.Cast<object>()
-                    .Where(a => Reflect.GetMember(a, "Unlocked") is bool unlocked && unlocked)
-                    .OrderBy(a => Reflect.GetMember(a, "RaritySortValue") is double value ? value : double.MaxValue)
-                    .Take(ShowcaseCount)
-                    .ToList();
-            }
-            else
-            {
-                items = (Reflect.GetMember(data, "RarestRecentUnlocksTop10") as IEnumerable)?.Cast<object>().Take(ShowcaseCount).ToList()
-                    ?? new List<object>();
-            }
-
-            showcase.ItemsSource = items;
+            var rows = AchievementQueries.Read(service, AchievementQueries.RarestUnlocked(service, count));
+            return AchievementQueries.Details(api, service, rows)?.Cast<object>().ToList();
         }
     }
 }

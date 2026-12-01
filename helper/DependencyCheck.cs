@@ -234,11 +234,13 @@ namespace Fluent11Helper
                 () => service?.GetType().GetMethod("EnsureAllGamesThemeDataLoaded") != null);
             Check(area, "EnsureAllGamesThemeDataLoaded(forceRefresh)", "achievements page updates after a restart only",
                 () => service?.GetType().GetMethod("EnsureAllGamesThemeDataLoaded")?.GetParameters().Any(a => a.Name == "forceRefresh" && a.ParameterType == typeof(bool)) == true);
+            Check(area, "ThemeIntegrationService._hasLoadedLibraryState", "achievements page: no loading placeholder while library data loads",
+                () => AchievementsPage.IsLibraryDataLoaded(api).HasValue);
             Check(area, "RefreshRuntime.CacheInvalidated", "achievements page updates after a restart only",
                 () => Reflect.GetMember(plugin, "RefreshRuntime")?.GetType().GetEvent("CacheInvalidated") != null);
-            var dataService = Reflect.GetMember(plugin, "AchievementDataService");
-            Check(area, "AchievementDataService.GetCachedSummaryDataForOverview (or ForTheme).GlobalUnlockCountsByDate", "unlocks widget (achievements page)",
-                () => UnlocksWidget.FindUnlockSummaryMethod(dataService)?.ReturnType is Type summary && Has(summary, "GlobalUnlockCountsByDate"));
+            Check(area, "AchievementDataService.SummaryQuery/ReadRows, AchievementQuery and LibraryRuntimeStateBuilder.Details",
+                "achievements page: unlocks chart stays empty, rarest unlocks fall back to recent ones",
+                () => AchievementQueries.IsAvailable(AchievementQueries.Service(api)));
             var calculate = assembly.GetType("PlayniteAchievements.Models.Achievements.Scoring.AchievementLevelCalculator")?.GetMethods().FirstOrDefault(a => a.Name == "CalculateModern");
             Check(area, "AchievementLevelCalculator.CalculateModern", "achievements page: next rank", () => calculate != null);
             if (calculate != null)
@@ -253,7 +255,7 @@ namespace Fluent11Helper
             Check(area, "theme data (PluginSettings)", "achievements page and flyout", () => root != null);
             if (root != null)
             {
-                foreach (var name in new[] { "GameSummariesDesc", "TotalOverall", "CollectorScore", "CollectorRank", "AllAchievementsRarityAsc", "RarestRecentUnlocksTop10" })
+                foreach (var name in new[] { "GameSummariesDesc", "TotalOverall", "CollectorScore", "CollectorRank", "RarestRecentUnlocksTop10" })
                 {
                     Check(area, $"theme data {name}", "achievements page", () => Has(root, name));
                 }
@@ -264,8 +266,6 @@ namespace Fluent11Helper
                         "GameId", "Name", "SortingName", "Progress", "IsCompleted", "LastUnlockDate", "UnlockedCount", "AchievementCount"));
                 Check(area, "TotalOverall Unlocked/Total", "achievements page: progress ring",
                     () => HasAll(PropertyType(rootType, "TotalOverall"), "Unlocked", "Total"));
-                Check(area, "achievement Unlocked/RaritySortValue", "achievements page: rarest unlocks",
-                    () => HasAll(ElementType(PropertyType(rootType, "AllAchievementsRarityAsc")), "Unlocked", "RaritySortValue"));
             }
 
             var topItem = plugin.GetTopPanelItems()?.FirstOrDefault();
