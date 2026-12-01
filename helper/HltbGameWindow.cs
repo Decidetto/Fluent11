@@ -17,7 +17,7 @@ namespace Fluent11Helper
     internal static class HltbGameWindow
     {
         private static readonly ILogger logger = LogManager.GetLogger();
-        private const string WindowFile = "Views\\Fluent11HltbGameWindow.xaml";
+        private const string WindowFile = "Fluent11\\Windows\\Fluent11HltbGameWindow.xaml";
 
         public static bool Show(IPlayniteAPI api, string themeDir, Guid gameId, Action changed = null)
         {

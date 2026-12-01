@@ -4,6 +4,7 @@ using Playnite.SDK.Plugins;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
@@ -34,6 +35,29 @@ namespace Fluent11Helper
                 Template = HostTemplate,
                 Language = XmlLanguage.GetLanguage(CultureInfo.CurrentCulture.IetfLanguageTag)
             };
+        }
+
+        internal static FrameworkElement InsertWidget(FrameworkElement page, string placeholder, string themeDir, string widgetFile)
+        {
+            if (!(page?.FindName(placeholder) is ContentControl host))
+            {
+                return null;
+            }
+
+            try
+            {
+                using (var stream = File.OpenRead(Path.Combine(themeDir, widgetFile)))
+                {
+                    var widget = XamlReader.Load(stream) as FrameworkElement;
+                    host.Content = widget;
+                    return widget;
+                }
+            }
+            catch (Exception e)
+            {
+                logger.Error(e, "Fluent 11: failed to load widget " + widgetFile + ".");
+                return null;
+            }
         }
 
         internal static void BindPlayniteSettings(FrameworkElement root)

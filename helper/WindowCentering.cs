@@ -17,13 +17,18 @@ namespace Fluent11Helper
             window.Dispatcher.BeginInvoke(new Action(() => Center(window)), DispatcherPriority.Normal);
         }
 
+        internal static bool IsOverlay(Window window)
+        {
+            return window.AllowsTransparency || (window.WindowStyle == WindowStyle.None && !window.ShowInTaskbar && !window.ShowActivated);
+        }
+
         private static void Center(Window window)
         {
             try
             {
                 var main = Application.Current?.MainWindow;
                 if (main == null || window == main || !main.IsVisible || main.WindowState == WindowState.Minimized
-                    || window.WindowState != WindowState.Normal || window.AllowsTransparency || window.Topmost)
+                    || window.WindowState != WindowState.Normal || window.Topmost || IsOverlay(window))
                 {
                     return;
                 }

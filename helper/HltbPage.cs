@@ -24,7 +24,8 @@ namespace Fluent11Helper
     internal class HltbPage
     {
         private static readonly ILogger logger = LogManager.GetLogger();
-        private const string PageFile = "Views\\Fluent11HltbPage.xaml";
+        private const string PageFile = "Fluent11\\Pages\\Fluent11HltbPage.xaml";
+        private const string OverviewWidgetFile = "Fluent11\\Widgets\\Fluent11WidgetHltbOverview.xaml";
 
         private readonly IPlayniteAPI api;
         private readonly string themeDir;
@@ -86,6 +87,7 @@ namespace Fluent11Helper
                 host.DataContext = model;
                 host.PreviewMouseRightButtonUp += OnRightClick;
                 host.AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler(OnClick));
+                PageTools.InsertWidget(host.Content as FrameworkElement, "HltbOverviewWidget", themeDir, OverviewWidgetFile);
 
                 var searchBox = (host.Content as FrameworkElement)?.FindName("SearchBox") as UIElement;
                 PageTools.BindPlayniteSettings(host.Content as FrameworkElement);
@@ -127,6 +129,7 @@ namespace Fluent11Helper
             try
             {
                 HltbGame.PlayedStatusId = ReadPlayedStatus(api);
+                var hiddenTag = DuplicateHiderData.HiddenTagId(api);
                 if (!(HltbData.AllEntries(HltbData.FindDatabase(api)) is IEnumerable entries))
                 {
                     logger.Warn("Fluent 11: HowLongToBeat data not found, time to beat page stays empty.");
@@ -136,7 +139,8 @@ namespace Fluent11Helper
                 foreach (var entry in entries.Cast<object>().ToList())
                 {
                     var game = ReadGame(entry);
-                    if (game != null && (options.HltbIncludeHidden || !game.IsHidden))
+                    if (game != null && (!game.IsHidden || DuplicateHiderData.IsIncluded(api.Database.Games.Get(game.GameId), hiddenTag,
+                        options.HltbIncludeHidden, options.HltbIncludeDuplicates)))
                     {
                         games.Add(game);
                     }
@@ -147,7 +151,7 @@ namespace Fluent11Helper
                     var withData = new HashSet<Guid>(games.Select(a => a.GameId));
                     foreach (var game in api.Database.Games)
                     {
-                        if (!withData.Contains(game.Id) && (options.HltbIncludeHidden || !game.Hidden))
+                        if (!withData.Contains(game.Id) && DuplicateHiderData.IsIncluded(game, hiddenTag, options.HltbIncludeHidden, options.HltbIncludeDuplicates))
                         {
                             games.Add(new HltbGame(game, 0, GameText.CoverPath(api, game)));
                         }
@@ -210,16 +214,16 @@ namespace Fluent11Helper
             var withData = allGames.Where(a => a.HasData).ToList();
             var unfinished = withData.Where(a => !a.IsFinished).ToList();
             long totalTimeToBeat = withData.Sum(a => a.TimeToBeat);
-            long totalProgress = withData.Sum(a => a.TimeToBeat - a.Remaining);
 
             model.GameCount = withData.Count;
             model.FinishedCount = withData.Count(a => a.IsFinished);
             model.InProgressCount = unfinished.Count(a => a.IsStarted);
             model.NotStartedCount = unfinished.Count(a => !a.IsStarted);
             model.BacklogText = GameText.Hours(unfinished.Sum(a => a.Remaining));
-            model.PlayedText = GameText.Hours((long)withData.Sum(a => (double)a.Played));
             model.TimeToBeatText = GameText.Hours(totalTimeToBeat);
-            model.OverallProgress = totalTimeToBeat > 0 ? 100.0 * totalProgress / totalTimeToBeat : 0;
+            model.FinishedShare = new GridLength(model.FinishedCount, GridUnitType.Star);
+            model.InProgressShare = new GridLength(model.InProgressCount, GridUnitType.Star);
+            model.NotStartedShare = new GridLength(withData.Count == 0 ? 1 : model.NotStartedCount, GridUnitType.Star);
             model.AlmostDone = unfinished.Where(a => a.IsStarted && a.IsActive).OrderBy(a => a.Remaining).Take(5).ToList();
             model.Notify(null);
         }
@@ -266,7 +270,7 @@ namespace Fluent11Helper
             model.Games = sorted.ThenBy(a => a.SortName).ToList();
             model.SortText = SortNames[options.HltbSort] + (options.HltbSortDescending ? " ↓" : " ↑");
             model.IsFilterActive = options.HltbInstalledOnly || options.HltbHideFinished || options.HltbHideNotStarted
-                || options.HltbIncludeHidden || options.HltbIncludeNoData;
+                || options.HltbIncludeHidden || options.HltbIncludeNoData || (options.HltbIncludeDuplicates && DuplicateHiderData.IsInstalled(api));
             model.Notify(nameof(HltbPageModel.Games));
             model.Notify(nameof(HltbPageModel.SortText));
             model.Notify(nameof(HltbPageModel.IsFilterActive));
@@ -369,6 +373,11 @@ namespace Fluent11Helper
             yield return Option("Hide games not started", options.HltbHideNotStarted, () => options.HltbHideNotStarted = !options.HltbHideNotStarted);
             yield return new Separator();
             yield return Option("Include hidden games", options.HltbIncludeHidden, () => options.HltbIncludeHidden = !options.HltbIncludeHidden, true);
+            if (DuplicateHiderData.IsInstalled(api))
+            {
+                yield return Option("Include duplicates", options.HltbIncludeDuplicates, () => options.HltbIncludeDuplicates = !options.HltbIncludeDuplicates, true);
+            }
+
             yield return Option("Include games without data", options.HltbIncludeNoData, () => options.HltbIncludeNoData = !options.HltbIncludeNoData, true);
         }
 
@@ -455,9 +464,10 @@ namespace Fluent11Helper
         public int InProgressCount { get; set; }
         public int NotStartedCount { get; set; }
         public string BacklogText { get; set; }
-        public string PlayedText { get; set; }
         public string TimeToBeatText { get; set; }
-        public double OverallProgress { get; set; }
+        public GridLength FinishedShare { get; set; }
+        public GridLength InProgressShare { get; set; }
+        public GridLength NotStartedShare { get; set; }
 
         public void Notify(string property)
         {

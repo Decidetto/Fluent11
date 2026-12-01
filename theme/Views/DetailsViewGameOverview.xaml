@@ -331,10 +331,133 @@
                                                    FontSize="{DynamicResource FontSize}" Foreground="{DynamicResource TextBrushDarker}" />
                                     </Grid>
                                     <StackPanel HorizontalAlignment="Left" Orientation="Horizontal" Margin="0,16,0,0">
-                                        <Button Name="PART_ButtonPlayAction"
-                                                MinWidth="120" Height="36" Style="{DynamicResource PlayButton}" />
-                                        <Button Name="PART_ButtonContextAction"
-                                                MinWidth="120" Height="36" />
+                                        <DockPanel x:Name="Fluent11PlayGroup" LastChildFill="False">
+                                            <Button Name="PART_ButtonPlayAction" MinWidth="120" Height="36">
+                                                <Button.Style>
+                                                    <Style TargetType="Button" BasedOn="{StaticResource PlayButton}">
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding Content.Content.MoreThanOneCopy, ElementName=DuplicateHider_ContentControl}" Value="True">
+                                                                <Setter Property="Tag" Value="Fluent11SplitLeft" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Button.Style>
+                                            </Button>
+                                            <Button Name="PART_ButtonContextAction" MinWidth="120" Height="36">
+                                                <Button.Style>
+                                                    <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding Content.Content.MoreThanOneCopy, ElementName=DuplicateHider_ContentControl}" Value="True">
+                                                                <Setter Property="Tag" Value="Fluent11SplitLeft" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Button.Style>
+                                            </Button>
+                                            <Menu x:Name="Fluent11CopiesMenu" Background="Transparent" VerticalAlignment="Center"
+                                                  Visibility="{Binding Content.Content.MoreThanOneCopy, ElementName=DuplicateHider_ContentControl,
+                                                               Converter={StaticResource BooleanToVisibilityConverter}, FallbackValue=Collapsed}">
+                                                <MenuItem ItemsSource="{Binding Content.Content.Games, ElementName=DuplicateHider_ContentControl}"
+                                                          Width="32" Height="36" Focusable="False">
+                                                    <MenuItem.Style>
+                                                        <Style TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsVisible, ElementName=PART_ButtonPlayAction}" Value="True">
+                                                                    <Setter Property="Tag" Value="Accent" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </MenuItem.Style>
+                                                    <MenuItem.ItemContainerStyle>
+                                                        <Style TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
+                                                            <Setter Property="Header" Value="{Binding SourceName}" />
+                                                            <Setter Property="IsChecked" Value="{Binding IsCurrent, Mode=OneWay}" />
+                                                            <Setter Property="Command" Value="{Binding SelectCommand}" />
+                                                            <Setter Property="InputGestureText" Value="{DynamicResource LOCGameIsUnInstalledTitle}" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding Game.IsInstalled}" Value="True">
+                                                                    <Setter Property="InputGestureText" Value="{DynamicResource LOCGameIsInstalledTitle}" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </MenuItem.ItemContainerStyle>
+                                                    <MenuItem.Template>
+                                                        <ControlTemplate TargetType="MenuItem">
+                                                            <Grid>
+                                                                <Border x:Name="Fill" Background="{DynamicResource ButtonBackgroundBrush}"
+                                                                        BorderBrush="{DynamicResource ControlStrokeBrush}"
+                                                                        BorderThickness="0,1,1,1"
+                                                                        CornerRadius="{DynamicResource ControlCornerRadiusRight}" />
+                                                                <Border x:Name="BottomLine" BorderBrush="{DynamicResource ControlStrokeBottomBrush}" BorderThickness="0,0,0,1"
+                                                                        CornerRadius="{DynamicResource ControlCornerRadiusRight}" />
+                                                                <Border x:Name="Tint" Background="{DynamicResource SubtleHoverBrush}" Opacity="0.5" Margin="0,1,1,1"
+                                                                        CornerRadius="{DynamicResource ControlCornerRadiusRight}" />
+                                                                <Border x:Name="Overlay" Background="Transparent" CornerRadius="{DynamicResource ControlCornerRadiusRight}" />
+                                                                <Border x:Name="Divider" Visibility="Collapsed" Width="1" HorizontalAlignment="Left"
+                                                                        Background="{DynamicResource AccentDividerBrush}" />
+                                                                <TextBlock x:Name="Chevron" Text="&#xE70D;" FontFamily="{DynamicResource FluentIconFont}" FontSize="12"
+                                                                           Foreground="{DynamicResource TextBrush}"
+                                                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                                <Popup x:Name="Fluent11SubmenuPopup" IsOpen="{Binding IsSubmenuOpen, RelativeSource={RelativeSource TemplatedParent}}"
+                                                                       PlacementTarget="{Binding RelativeSource={RelativeSource AncestorType=DockPanel}}"
+                                                                       Placement="Bottom" HorizontalOffset="-8" VerticalOffset="0"
+                                                                       Focusable="False" AllowsTransparency="{DynamicResource Fluent11PopupTransparent}">
+                                                                    <Grid Style="{DynamicResource PopupRoot}">
+                                                                        <Border x:Name="SubShadow" Style="{DynamicResource PopupShadow}" />
+                                                                        <Border x:Name="SubCard" Style="{DynamicResource PopupBorder}">
+                                                                            <ScrollViewer Style="{DynamicResource MenuScrollViewer}"
+                                                                                          MaxHeight="{DynamicResource MenuMaxHeight}">
+                                                                                <StackPanel Grid.IsSharedSizeScope="True" IsItemsHost="True"
+                                                                                            KeyboardNavigation.DirectionalNavigation="Cycle" />
+                                                                            </ScrollViewer>
+                                                                        </Border>
+                                                                    </Grid>
+                                                                </Popup>
+                                                            </Grid>
+                                                            <ControlTemplate.Triggers>
+                                                                <Trigger Property="IsMouseOver" Value="True">
+                                                                    <Setter Property="Background" Value="{DynamicResource SubtleHoverBrush}" TargetName="Overlay" />
+                                                                </Trigger>
+                                                                <Trigger Property="IsSubmenuOpen" Value="True">
+                                                                    <Setter Property="Background" Value="{DynamicResource SubtlePressedBrush}" TargetName="Overlay" />
+                                                                </Trigger>
+                                                                <Trigger Property="Tag" Value="Accent">
+                                                                    <Setter Property="Background" Value="{DynamicResource AccentBrush}" TargetName="Fill" />
+                                                                    <Setter Property="BorderThickness" Value="0" TargetName="Fill" />
+                                                                    <Setter Property="Visibility" Value="Collapsed" TargetName="BottomLine" />
+                                                                    <Setter Property="Visibility" Value="Collapsed" TargetName="Overlay" />
+                                                                    <Setter Property="Visibility" Value="Visible" TargetName="Divider" />
+                                                                    <Setter Property="Visibility" Value="Collapsed" TargetName="Tint" />
+                                                                    <Setter Property="Foreground" Value="{DynamicResource TextOnAccentBrush}" TargetName="Chevron" />
+                                                                </Trigger>
+                                                                <MultiTrigger>
+                                                                    <MultiTrigger.Conditions>
+                                                                        <Condition Property="Tag" Value="Accent" />
+                                                                        <Condition Property="IsMouseOver" Value="True" />
+                                                                    </MultiTrigger.Conditions>
+                                                                    <Setter Property="Opacity" Value="0.9" TargetName="Fill" />
+                                                                </MultiTrigger>
+                                                                <MultiTrigger>
+                                                                    <MultiTrigger.Conditions>
+                                                                        <Condition Property="Tag" Value="Accent" />
+                                                                        <Condition Property="IsSubmenuOpen" Value="True" />
+                                                                    </MultiTrigger.Conditions>
+                                                                    <Setter Property="Opacity" Value="0.8" TargetName="Fill" />
+                                                                </MultiTrigger>
+                                                                <Trigger SourceName="Fluent11SubmenuPopup" Property="AllowsTransparency" Value="False">
+                                                                    <Setter TargetName="SubShadow" Property="Visibility" Value="Collapsed" />
+                                                                    <Setter TargetName="SubCard" Property="Margin" Value="0" />
+                                                                    <Setter TargetName="SubCard" Property="BorderBrush" Value="{DynamicResource PopupAcrylicBorderBrush}" />
+                                                                    <Setter TargetName="SubCard" Property="Background" Value="{DynamicResource PopupAcrylicBrush}" />
+                                                                    <Setter TargetName="Fluent11SubmenuPopup" Property="HorizontalOffset" Value="0" />
+                                                                    <Setter TargetName="Fluent11SubmenuPopup" Property="VerticalOffset" Value="4" />
+                                                                </Trigger>
+                                                            </ControlTemplate.Triggers>
+                                                        </ControlTemplate>
+                                                    </MenuItem.Template>
+                                                </MenuItem>
+                                            </Menu>
+                                        </DockPanel>
                                         <Menu x:Name="PART_ElemLinks" Margin="8,0,0,0" Background="Transparent" VerticalAlignment="Center">
                                             <MenuItem ItemsSource="{Binding Game.Links}" ToolTip="{DynamicResource LOCLinksLabel}"
                                                       Width="36" Height="36" Focusable="False">
@@ -400,6 +523,7 @@
                                         <Button Name="PART_ButtonMoreActions" ToolTip="{DynamicResource LOCMoreAction}"
                                                 Margin="8,0,0,0" Height="36" Width="36" Padding="0" Focusable="False"
                                                 Content="&#xE712;" FontFamily="{DynamicResource FluentIconFont}" />
+                                        <ContentControl x:Name="DuplicateHider_ContentControl" Width="0" Focusable="False" />
                                     </StackPanel>
                                 </StackPanel>
                             </Grid>

@@ -114,7 +114,8 @@ namespace Fluent11Helper
                         "May crop images that don't need it, e.g. very dark scenes")), ScreenshotUtilities),
                 Needs(Expandable(Row("\uE714", "Trailer", "Game trailer as the first thumbnail, plays on click. Needs Extra Metadata Loader",
                     "Settings.ShowTrailer",
-                    "Uses the video Extra Metadata Loader downloaded for the game. Shown even without screenshots"),
+                    "Uses the video Extra Metadata Loader downloaded for the game. Shown even without screenshots. " +
+                    "Own thumbnail via right-click > Fluent 11 > Choose trailer thumbnail"),
                     "Settings.ShowTrailer",
                     Choice(null, "Video", "Micro trailers are short clips without sound. If the chosen one is missing, the other is used",
                         "Settings.TrailerVideoIndex",
@@ -159,10 +160,13 @@ namespace Fluent11Helper
             var panel = new StackPanel();
             panel.Children.Add(Footer("In testing, may change or go away."));
             Group(panel, "Appearance",
-                Choice("\uE8B9", "Poster covers (3:4)", "3:4 covers in desktop mode", "Settings.PosterIndex",
+                Choice("\uE8B9", "Poster covers", "Portrait covers in desktop mode", "Settings.PosterIndex",
                     "Whatever aspect ratio is set in Playnite, so it can stay at 1:1, e.g. for a fullscreen theme. " +
-                    "Own covers via right-click > Fluent 11 > Choose desktop cover, recommended size 600 × 800 px",
+                    "Own covers via right-click > Fluent 11 > Choose desktop cover",
                     "Off", "Grid view", "Grid view and game details"),
+                Choice("\uE799", "Poster format", "Aspect ratio of poster covers", "Settings.PosterFormatIndex",
+                    "Recommended size 600 × 800 px for 3:4, 600 × 900 px for 2:3 (like the Steam library). Covers in another format are cropped to fit",
+                    "3:4", "2:3"),
                 Row("\uEABC", "Acrylic menus", "Blurred background behind menus, like in Windows 11", "Settings.AcrylicMenus",
                     "Windows' own acrylic material behind right-click menus, submenus and dropdowns. Applies to menus opened after switching"));
             Group(panel, "Scrolling",

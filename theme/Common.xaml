@@ -10,6 +10,7 @@
 
     <SolidColorBrush x:Key="AccentBrush" Color="{DynamicResource GlyphColor}" />
     <SolidColorBrush x:Key="TextOnAccentBrush" Color="{DynamicResource TextOnAccentColor}" />
+    <SolidColorBrush x:Key="AccentDividerBrush" Color="{DynamicResource AccentDividerColor}" />
     <SolidColorBrush x:Key="LayerBrush" Color="{DynamicResource LayerColor}" />
     <SolidColorBrush x:Key="ContentLayerBrush" Color="{DynamicResource LayerColor}" />
     <SolidColorBrush x:Key="SurfaceCardBrush" Color="{DynamicResource SurfaceCardColor}" />

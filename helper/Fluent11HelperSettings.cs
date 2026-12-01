@@ -177,6 +177,12 @@ namespace Fluent11Helper
         private bool posterDetails = false;
         public bool PosterDetails { get => posterDetails; set => SetValue(ref posterDetails, value); }
 
+        private bool posterTall = false;
+        public bool PosterTall { get => posterTall; set => SetValue(ref posterTall, value); }
+
+        [DontSerialize]
+        public double PosterRatio => PosterTall ? 3.0 / 2 : 4.0 / 3;
+
         private bool gridFitWindow = true;
         public bool GridFitWindow { get => gridFitWindow; set => SetValue(ref gridFitWindow, value); }
 
@@ -228,12 +234,15 @@ namespace Fluent11Helper
         public bool HltbHideNotStarted { get; set; } = false;
         public bool HltbIncludeHidden { get; set; } = false;
         public bool HltbIncludeNoData { get; set; } = false;
+        public bool HltbIncludeDuplicates { get; set; } = false;
 
         public AchSort AchSort { get; set; } = AchSort.LastUnlocked;
         public bool AchSortDescending { get; set; } = true;
         public bool AchCompletedOnly { get; set; } = false;
         public bool AchShowHidden { get; set; } = false;
+        public bool AchShowDuplicates { get; set; } = false;
         public bool AchUnlocksByMonth { get; set; } = false;
+        public bool StatsSourcesByPlaytime { get; set; } = false;
 
         private bool showStatisticsPage = true;
         public bool ShowStatisticsPage { get => showStatisticsPage; set => SetValue(ref showStatisticsPage, value); }
@@ -251,6 +260,7 @@ namespace Fluent11Helper
         public bool ReplaceHltbWindow { get => replaceHltbWindow; set => SetValue(ref replaceHltbWindow, value); }
 
         public bool StatsIncludeHidden { get; set; } = false;
+        public bool StatsIncludeDuplicates { get; set; } = false;
         public bool StatsIncludeUnplayed { get; set; } = false;
         public StatsSort StatsSort { get; set; } = StatsSort.Playtime;
         public bool StatsSortDescending { get; set; } = true;
@@ -327,6 +337,9 @@ namespace Fluent11Helper
             get => !PosterTiles ? 0 : PosterDetails ? 2 : 1;
             set { PosterTiles = value > 0; PosterDetails = value == 2; OnPropertyChanged(); }
         }
+
+        [DontSerialize]
+        public int PosterFormatIndex { get => PosterTall ? 1 : 0; set { PosterTall = value == 1; OnPropertyChanged(); } }
 
         public void NotifyChoices()
         {
@@ -439,6 +452,7 @@ namespace Fluent11Helper
 
             plugin.ApplyCurrentScheme();
             AddonUpdateBadge.Update(plugin.PlayniteApi);
+            plugin.UpdatePosterTileHeight();
             PosterCovers.RefreshAll();
             DescriptionCollapse.RefreshAll();
             ChipsCollapse.RefreshAll();

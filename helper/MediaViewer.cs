@@ -22,7 +22,7 @@ namespace Fluent11Helper
     internal static class MediaViewer
     {
         private static readonly ILogger logger = LogManager.GetLogger();
-        private const string ViewerFile = "Views\\Fluent11MediaViewer.xaml";
+        private const string ViewerFile = "Fluent11\\Windows\\Fluent11MediaViewer.xaml";
         public const string FullScreenTag = "Fluent11VideoFullScreen";
 
         private static string themeDir;
@@ -545,7 +545,7 @@ namespace Fluent11Helper
                 var number = 0;
                 for (var j = 0; j <= i; j++)
                 {
-                    if (!items[j].IsTrailer && items[j].IsVideo == item.IsVideo && items[j].Source == item.Source)
+                    if (!items[j].IsTrailer && items[j].IsVideo == item.IsVideo)
                     {
                         number++;
                     }

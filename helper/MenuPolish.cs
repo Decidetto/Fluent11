@@ -25,6 +25,7 @@ namespace Fluent11Helper
         private static readonly Dictionary<string, string> AddonIcons = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
             { "Extra Metadata", "\uEB9F" },
+            { "DuplicateHider", "\uE8C8" },
             { "Fluent 11", "outline:Fluent11IconLines|Fluent11IconSparkle" },
             { "HowLongToBeat", "geometry:FluentHourglassGeometry" },
             { "Ludusavi", "\uE753" },

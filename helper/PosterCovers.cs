@@ -232,7 +232,7 @@ namespace Fluent11Helper
             if (details)
             {
                 var height = double.IsNaN(image.Height) ? image.ActualHeight : image.Height;
-                host.Width = Math.Round(height * 3 / 4);
+                host.Width = Math.Round(height / settings.PosterRatio);
             }
 
             var dpi = VisualTreeHelper.GetDpi(host).DpiScaleX;

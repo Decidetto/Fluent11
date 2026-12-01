@@ -1,0 +1,87 @@
+﻿<Border xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Style="{DynamicResource SurfaceCard}" Padding="24,20" TextElement.Foreground="{DynamicResource TextBrush}">
+    <Border.Resources>
+        <Style TargetType="TextBlock" BasedOn="{StaticResource BaseTextBlockStyle}" />
+        <Style x:Key="AchStatIcon" TargetType="Border">
+            <Setter Property="Width" Value="36" />
+            <Setter Property="Height" Value="36" />
+            <Setter Property="CornerRadius" Value="18" />
+            <Setter Property="Margin" Value="0,0,12,0" />
+            <Setter Property="VerticalAlignment" Value="Top" />
+            <Setter Property="Background" Value="{DynamicResource SubtleSelectedBrush}" />
+        </Style>
+        <Style x:Key="AchStatGlyph" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="{DynamicResource FluentIconFont}" />
+            <Setter Property="FontSize" Value="16" />
+            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+    </Border.Resources>
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <Grid Grid.Column="0" Width="96" Height="96" Margin="0,0,28,0" VerticalAlignment="Center">
+            <Ellipse Stroke="{DynamicResource ControlStrongStrokeBrush}" StrokeThickness="8" Opacity="0.25" />
+            <Path x:Name="ProgressRing" Stroke="{DynamicResource AccentBrush}" StrokeThickness="8"
+                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+            <TextBlock x:Name="RingPercent" HorizontalAlignment="Center" VerticalAlignment="Center"
+                       FontSize="{DynamicResource FontSizeLarger}" FontWeight="SemiBold" />
+        </Grid>
+
+        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+            <TextBlock>
+                <Run Text="{Binding TotalOverall.Unlocked, Mode=OneWay, StringFormat='{}{0:N0}', FallbackValue=0}"
+                     FontSize="{DynamicResource FontSizeLargest}" FontWeight="SemiBold" />
+                <Run Text=" / " Foreground="{DynamicResource TextBrushDarker}" />
+                <Run Text="{Binding TotalOverall.Total, Mode=OneWay, StringFormat='{}{0:N0}', FallbackValue=0}"
+                     Foreground="{DynamicResource TextBrushDarker}" />
+            </TextBlock>
+            <TextBlock Text="achievements unlocked" Style="{StaticResource Fluent11CardCaption}" Margin="0,0,0,16" />
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <DockPanel Grid.Column="0" Margin="0,0,28,8">
+                    <Border Style="{StaticResource AchStatIcon}">
+                        <TextBlock Text="&#xE8F1;" Style="{StaticResource AchStatGlyph}" />
+                    </Border>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="{Binding GameSummariesDesc.Count, FallbackValue=0}" FontWeight="SemiBold" />
+                        <TextBlock Text="Games" Style="{StaticResource Fluent11CardCaption}" />
+                    </StackPanel>
+                </DockPanel>
+                <DockPanel Grid.Column="1" Margin="0,0,28,8">
+                    <Border Style="{StaticResource AchStatIcon}">
+                        <TextBlock Text="&#xE930;" Style="{StaticResource AchStatGlyph}" />
+                    </Border>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="{Binding CompletedGamesDesc.Count, FallbackValue=0}" FontWeight="SemiBold" />
+                        <TextBlock Text="Completed" Style="{StaticResource Fluent11CardCaption}" />
+                    </StackPanel>
+                </DockPanel>
+                <DockPanel Grid.Column="2" Margin="0,0,0,8">
+                    <Border Style="{StaticResource AchStatIcon}">
+                        <Path Data="{DynamicResource FluentTrophyGeometry}" Fill="{DynamicResource AccentBrush}"
+                              Stretch="Uniform" Width="16" Height="16" />
+                    </Border>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock x:Name="RankText" Text="{Binding CollectorRank, FallbackValue='-'}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                                   ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" />
+                        <TextBlock Style="{StaticResource Fluent11CardCaption}" TextTrimming="CharacterEllipsis">
+                            <Run Text="Level " /><Run Text="{Binding CollectorLevel, Mode=OneWay, FallbackValue=0}" />
+                        </TextBlock>
+                        <TextBlock x:Name="NextRankText" Style="{StaticResource Fluent11CardCaption}" Visibility="Collapsed"
+                                   TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" />
+                    </StackPanel>
+                </DockPanel>
+            </Grid>
+        </StackPanel>
+    </Grid>
+</Border>

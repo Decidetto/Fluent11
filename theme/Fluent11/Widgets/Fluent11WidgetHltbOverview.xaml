@@ -1,0 +1,68 @@
+﻿<Border xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Style="{DynamicResource SurfaceCard}" TextElement.Foreground="{DynamicResource TextBrush}">
+    <Border.Resources>
+        <Style TargetType="TextBlock" BasedOn="{StaticResource BaseTextBlockStyle}" />
+        <Style x:Key="OverviewCaption" TargetType="TextBlock" BasedOn="{StaticResource Fluent11CardCaption}">
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        </Style>
+    </Border.Resources>
+    <StackPanel>
+        <TextBlock TextTrimming="CharacterEllipsis">
+            <Run Text="{Binding FinishedCount, Mode=OneWay, FallbackValue=0}" FontSize="{DynamicResource FontSizeLargest}" FontWeight="SemiBold" />
+            <Run Text="{Binding GameCount, Mode=OneWay, StringFormat='of {0} games finished', FallbackValue=''}"
+                 Foreground="{DynamicResource TextBrushDarker}" />
+        </TextBlock>
+
+        <Grid Height="4" Margin="-1,14,-1,14">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="{Binding FinishedShare}" />
+                <ColumnDefinition Width="{Binding InProgressShare}" />
+                <ColumnDefinition Width="{Binding NotStartedShare}" />
+            </Grid.ColumnDefinitions>
+            <Border Grid.Column="0" Margin="1,0" CornerRadius="2" Background="{DynamicResource AccentBrush}" />
+            <Border Grid.Column="1" Margin="1,0" CornerRadius="2" Background="{DynamicResource AccentBrush}" Opacity="0.5" />
+            <Border Grid.Column="2" Margin="1,0" CornerRadius="2" Background="{DynamicResource ProgressTrackBrush}" />
+        </Grid>
+
+        <UniformGrid Columns="3" Margin="0,0,0,16">
+            <StackPanel>
+                <StackPanel Orientation="Horizontal">
+                    <Border Width="8" Height="8" CornerRadius="2" Margin="0,0,6,0" Background="{DynamicResource AccentBrush}" />
+                    <TextBlock Text="Finished" Style="{StaticResource OverviewCaption}" />
+                </StackPanel>
+                <TextBlock Text="{Binding FinishedCount}" FontWeight="SemiBold" />
+            </StackPanel>
+            <StackPanel>
+                <StackPanel Orientation="Horizontal">
+                    <Border Width="8" Height="8" CornerRadius="2" Margin="0,0,6,0" Background="{DynamicResource AccentBrush}" Opacity="0.5" />
+                    <TextBlock Text="In progress" Style="{StaticResource OverviewCaption}" />
+                </StackPanel>
+                <TextBlock Text="{Binding InProgressCount}" FontWeight="SemiBold" />
+            </StackPanel>
+            <StackPanel>
+                <StackPanel Orientation="Horizontal">
+                    <Border Width="8" Height="8" CornerRadius="2" Margin="0,0,6,0" Background="{DynamicResource ProgressTrackBrush}" />
+                    <TextBlock Text="Not started" Style="{StaticResource OverviewCaption}" />
+                </StackPanel>
+                <TextBlock Text="{Binding NotStartedCount}" FontWeight="SemiBold" />
+            </StackPanel>
+        </UniformGrid>
+
+        <Border Height="1" Background="{DynamicResource PanelSeparatorBrush}" Margin="0,0,0,12" />
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="26" />
+                <RowDefinition Height="26" />
+            </Grid.RowDefinitions>
+            <TextBlock Grid.Row="0" Text="Left to beat" VerticalAlignment="Center" Style="{StaticResource OverviewCaption}" />
+            <TextBlock Grid.Row="0" Grid.Column="1" VerticalAlignment="Center" FontWeight="SemiBold" Text="{Binding BacklogText}" />
+            <TextBlock Grid.Row="1" Text="Time to beat (all games)" VerticalAlignment="Center" Style="{StaticResource OverviewCaption}" />
+            <TextBlock Grid.Row="1" Grid.Column="1" VerticalAlignment="Center" FontWeight="SemiBold" Text="{Binding TimeToBeatText}" />
+        </Grid>
+    </StackPanel>
+</Border>

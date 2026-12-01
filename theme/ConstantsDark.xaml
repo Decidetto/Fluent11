@@ -5,6 +5,7 @@
 
     <Color x:Key="GlyphColor">#60CDFF</Color>
     <Color x:Key="TextOnAccentColor">#000000</Color>
+    <Color x:Key="AccentDividerColor">#37000000</Color>
 
     <Color x:Key="WindowBackgroundColor">#202020</Color>
     <Color x:Key="LayerColor">#272727</Color>

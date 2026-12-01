@@ -36,6 +36,11 @@
                                    HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Grid>
                     <ControlTemplate.Triggers>
+                        <Trigger Property="Tag" Value="Fluent11SplitLeft">
+                            <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadiusLeft}" TargetName="Border" />
+                            <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadiusLeft}" TargetName="BottomLine" />
+                            <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadiusLeft}" TargetName="Overlay" />
+                        </Trigger>
                         <Trigger Property="Content" Value="&#xec3e;">
                             <Setter Property="Text" Value="&#xE710;" TargetName="FluentIcon" />
                             <Setter Property="Visibility" Value="Visible" TargetName="FluentIcon" />

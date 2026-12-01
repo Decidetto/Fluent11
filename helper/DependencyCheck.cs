@@ -32,6 +32,7 @@ namespace Fluent11Helper
                 CheckScreenshotUtilities(api);
                 CheckSteam(api);
                 CheckGameActivity(api);
+                CheckDuplicateHider(api);
                 logger.Info($"Fluent 11 check: {checkedCount} dependencies checked, {missingCount} missing.");
                 typesByPrefix.Clear();
             }
@@ -176,6 +177,10 @@ namespace Fluent11Helper
                 Check(area, $"type {name}", "menu adjustments", () => FindType("Playnite", name) != null);
             }
 
+            Check(area, "ActionSelectionWindow, ActionSelectionViewModel.Actions/PlaySpecificCommand/CancelCommand", "action selection dialog look",
+                () => FindType("Playnite", ActionDialog.WindowType) != null
+                    && HasAll(FindType("Playnite", "ActionSelectionViewModel"), "Actions", "PlaySpecificCommand", "CancelCommand"));
+            Check(area, "SelectableItem.Item", "action selection dialog look", () => Has(FindType("Playnite", "SelectableItem`1"), "Item"));
             Check(area, "SearchItemWrapper.Item", "search: icons for game actions", () => Reflect.HasMember(FindType("Playnite", "SearchItemWrapper"), "Item"));
             foreach (var key in new[] { "LOCEditGame", "LOCSetGameCategory", "LOCSetCompletionStatus" })
             {
@@ -232,8 +237,8 @@ namespace Fluent11Helper
             Check(area, "RefreshRuntime.CacheInvalidated", "achievements page updates after a restart only",
                 () => Reflect.GetMember(plugin, "RefreshRuntime")?.GetType().GetEvent("CacheInvalidated") != null);
             var dataService = Reflect.GetMember(plugin, "AchievementDataService");
-            Check(area, "AchievementDataService.GetCachedSummaryDataForTheme.GlobalUnlockCountsByDate", "achievements page: unlocks chart",
-                () => AchievementsPage.FindUnlockSummaryMethod(dataService)?.ReturnType is Type summary && Has(summary, "GlobalUnlockCountsByDate"));
+            Check(area, "AchievementDataService.GetCachedSummaryDataForOverview (or ForTheme).GlobalUnlockCountsByDate", "unlocks widget (achievements page)",
+                () => UnlocksWidget.FindUnlockSummaryMethod(dataService)?.ReturnType is Type summary && Has(summary, "GlobalUnlockCountsByDate"));
             var calculate = assembly.GetType("PlayniteAchievements.Models.Achievements.Scoring.AchievementLevelCalculator")?.GetMethods().FirstOrDefault(a => a.Name == "CalculateModern");
             Check(area, "AchievementLevelCalculator.CalculateModern", "achievements page: next rank", () => calculate != null);
             if (calculate != null)
@@ -301,6 +306,11 @@ namespace Fluent11Helper
                         "GameCoverPath", "PlaytimeSeconds", "UnlockedAchievements", "TotalAchievements", "LastUnlockLocal"));
                 Check(area, "ViewAchievementsViewModel.GameId or _gameId", "achievements window: edit achievements",
                     () => Has(model, "GameId") || Has(model, "_gameId"));
+                var item = ElementType(PropertyType(model, "Achievements"));
+                Check(area, "AchievementDisplayItem masked values and ToggleReveal", "achievements window: hide locked/hidden achievements",
+                    () => HasAll(item, "DisplayNameResolved", "DescriptionResolved", "DisplayIcon", "IsTitleHidden", "IsDescriptionHidden",
+                            "IsIconHidden", "IsLockedIconHidden", "IsRarityHidden", "CanReveal")
+                        && item.GetMethod("ToggleReveal", Type.EmptyTypes) != null);
             }
         }
 
@@ -364,6 +374,18 @@ namespace Fluent11Helper
 
             Check("Steam", "friends button with icon ECF9", "Steam friends icon in the top bar",
                 () => steam.GetTopPanelItems()?.Any(a => a?.Icon is TextBlock icon && (icon.Text == AddonIcons.SteamFriendsGlyph || icon.Text == "\uE902")) == true);
+        }
+
+        private static void CheckDuplicateHider(IPlayniteAPI api)
+        {
+            var plugin = DuplicateHiderData.FindPlugin(api);
+            if (plugin == null)
+            {
+                return;
+            }
+
+            var settings = DuplicateHiderData.FindSettings(plugin);
+            Check("DuplicateHider", "settings.HiddenTagId", "\"Include duplicates\" on own pages, copies count as hidden games", () => Has(settings, "HiddenTagId"));
         }
 
         private static void CheckGameActivity(IPlayniteAPI api)

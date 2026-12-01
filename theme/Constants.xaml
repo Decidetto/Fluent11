@@ -16,6 +16,9 @@
     <Thickness x:Key="ControlBorderThickness">1</Thickness>
     <sys:Double x:Key="EllipseBorderThickness">1</sys:Double>
     <CornerRadius x:Key="ControlCornerRadius">4</CornerRadius>
+    <CornerRadius x:Key="ControlCornerRadiusLeft">4,0,0,4</CornerRadius>
+    <CornerRadius x:Key="ControlCornerRadiusRight">0,4,4,0</CornerRadius>
+    <sys:Int32 x:Key="DuplicateHider_MaxNumberOfIcons">0</sys:Int32>
     <sys:Double x:Key="MenuMaxHeight">480</sys:Double>
     <sys:Double x:Key="MenuIconSize">16</sys:Double>
     <CornerRadius x:Key="CardCornerRadius">8</CornerRadius>
@@ -27,6 +30,7 @@
 
     <Color x:Key="GlyphColor">#005FB8</Color>
     <Color x:Key="TextOnAccentColor">#FFFFFF</Color>
+    <Color x:Key="AccentDividerColor">#37000000</Color>
 
     <Color x:Key="WindowBackgroundColor">#F3F3F3</Color>
     <Color x:Key="LayerColor">#F9F9F9</Color>

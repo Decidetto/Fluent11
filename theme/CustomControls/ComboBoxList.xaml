@@ -72,6 +72,9 @@
             </Grid>
         </Border>
         <ControlTemplate.Triggers>
+            <Trigger SourceName="PART_ButtonClearFilter" Property="IsVisible" Value="True">
+                <Setter TargetName="PART_TextFilterString" Property="Margin" Value="11,0,32,0" />
+            </Trigger>
             <Trigger SourceName="Popup" Property="AllowsTransparency" Value="False">
                 <Setter TargetName="SubShadow" Property="Visibility" Value="Collapsed" />
                 <Setter TargetName="SubCard" Property="Margin" Value="0" />
@@ -190,6 +193,9 @@
             </Grid>
         </Border>
         <ControlTemplate.Triggers>
+            <Trigger SourceName="PART_ButtonClearFilter" Property="IsVisible" Value="True">
+                <Setter TargetName="PART_TextFilterString" Property="Margin" Value="11,0,32,0" />
+            </Trigger>
             <Trigger SourceName="Popup" Property="AllowsTransparency" Value="False">
                 <Setter TargetName="SubShadow" Property="Visibility" Value="Collapsed" />
                 <Setter TargetName="SubCard" Property="Margin" Value="0" />

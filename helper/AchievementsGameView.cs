@@ -21,7 +21,7 @@ namespace Fluent11Helper
     internal static class AchievementsGameView
     {
         private static readonly ILogger logger = LogManager.GetLogger();
-        private const string ViewFile = "Views\\Fluent11AchievementsGameView.xaml";
+        private const string ViewFile = "Fluent11\\Windows\\Fluent11AchievementsGameView.xaml";
 
         internal static readonly string[] CopiedBrushKeys =
         {
@@ -97,6 +97,7 @@ namespace Fluent11Helper
                     window.Resources.Remove(key);
                 }
                 control.AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler(OnClick));
+                control.AddHandler(UIElement.MouseLeftButtonUpEvent, new MouseButtonEventHandler(OnRowClick));
                 window.Dispatcher.BeginInvoke(new Action(() =>
                 {
                     if (!HideTitleBarRefresh(window))
@@ -361,6 +362,16 @@ namespace Fluent11Helper
             }
 
             return null;
+        }
+
+        private static void OnRowClick(object sender, MouseButtonEventArgs e)
+        {
+            var item = (e.OriginalSource as FrameworkElement)?.DataContext ?? (e.OriginalSource as FrameworkContentElement)?.DataContext;
+            if (true.Equals(Reflect.GetMember(item, "CanReveal")))
+            {
+                item.GetType().GetMethod("ToggleReveal", Type.EmptyTypes)?.Invoke(item, null);
+                e.Handled = true;
+            }
         }
 
         private static void OnClick(object sender, RoutedEventArgs e)

@@ -20,6 +20,9 @@
                                           Margin="{TemplateBinding Padding}" RecognizesAccessKey="True" />
                     </Grid>
                     <ControlTemplate.Triggers>
+                        <Trigger Property="Tag" Value="Fluent11SplitLeft">
+                            <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadiusLeft}" TargetName="Fill" />
+                        </Trigger>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter Property="Opacity" Value="0.9" TargetName="Fill" />
                         </Trigger>

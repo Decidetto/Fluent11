@@ -161,6 +161,38 @@ namespace Fluent11Helper
                 }
             }
 
+            if (settings.Settings.ShowTrailer)
+            {
+                if (args.Games.Count == 1 && MediaViewer.TrailerPath(PlayniteApi, args.Games[0].Id, false) != null)
+                {
+                    var game = args.Games[0];
+                    yield return new GameMenuItem
+                    {
+                        MenuSection = "Fluent 11",
+                        Description = "Choose trailer thumbnail…",
+                        Action = a =>
+                        {
+                            var file = PlayniteApi.Dialogs.SelectFile(TrailerThumbnails.FileFilter);
+                            if (!string.IsNullOrEmpty(file) && !TrailerThumbnails.Set(game.Id, file))
+                            {
+                                PlayniteApi.Dialogs.ShowErrorMessage("The image could not be read. See extensions.log for details.", "Trailer thumbnail");
+                            }
+                        }
+                    };
+                }
+
+                var withThumb = args.Games.Where(g => TrailerThumbnails.Has(g.Id)).ToList();
+                if (withThumb.Count > 0)
+                {
+                    yield return new GameMenuItem
+                    {
+                        MenuSection = "Fluent 11",
+                        Description = withThumb.Count == 1 ? "Remove trailer thumbnail" : $"Remove trailer thumbnails ({withThumb.Count})",
+                        Action = a => TrailerThumbnails.Remove(withThumb.Select(g => g.Id))
+                    };
+                }
+            }
+
             if (settings.Settings.SystemRequirementsCard)
             {
                 var steamGames = args.Games.Where(g => SystemRequirements.SteamAppId(g) != null).ToList();
@@ -304,6 +336,7 @@ namespace Fluent11Helper
                 EventManager.RegisterClassHandler(typeof(ListBox), FrameworkElement.SizeChangedEvent, new SizeChangedEventHandler(OnListBoxSizeChanged));
                 CoverFormat.Configure(PlayniteApi, () => settings.Settings.ListUseIcons);
                 PosterCovers.Register(GetPluginUserDataPath(), () => settings.Settings);
+                TrailerThumbnails.Register(GetPluginUserDataPath());
                 ScreenshotStrip.Register(PlayniteApi, () => settings.Settings);
                 MediaViewer.Register(themeDir);
                 SystemRequirements.Register(GetPluginUserDataPath(), () => settings.Settings);
@@ -346,29 +379,39 @@ namespace Fluent11Helper
             }
         }
 
+        private Action updatePosterTileHeight;
+
+        internal void UpdatePosterTileHeight()
+        {
+            updatePosterTileHeight?.Invoke();
+        }
+
         private void WatchGridItemWidth()
         {
             Application.Current.Resources["Fluent11PosterTileHeight"] = 300d;
+            object appSettings;
+
+            void Update()
+            {
+                var height = Math.Round(Convert.ToDouble(Reflect.GetMember(appSettings, "GridItemWidth")) * settings.Settings.PosterRatio);
+                if (!(Application.Current.Resources["Fluent11PosterTileHeight"] is double old) || old != height)
+                {
+                    Application.Current.Resources["Fluent11PosterTileHeight"] = height;
+                    PosterCovers.RefreshAfterZoom();
+                }
+            }
+
             try
             {
-                var appSettings = PlayniteInternals.AppSettings;
+                appSettings = PlayniteInternals.AppSettings;
                 if (appSettings?.GetType().GetProperty("GridItemWidth") == null)
                 {
                     logger.Warn("Fluent 11: Playnite GridItemWidth not found, poster covers keep a fixed height.");
                     return;
                 }
 
-                void Update()
-                {
-                    var height = Math.Round(Convert.ToDouble(Reflect.GetMember(appSettings, "GridItemWidth")) * 4 / 3);
-                    if (!(Application.Current.Resources["Fluent11PosterTileHeight"] is double old) || old != height)
-                    {
-                        Application.Current.Resources["Fluent11PosterTileHeight"] = height;
-                        PosterCovers.RefreshAfterZoom();
-                    }
-                }
-
                 Update();
+                updatePosterTileHeight = Update;
                 if (appSettings is INotifyPropertyChanged notify)
                 {
                     notify.PropertyChanged += (s, e) =>
@@ -466,7 +509,7 @@ namespace Fluent11Helper
 
         private void ApplyMica(Window window)
         {
-            if (window.AllowsTransparency || (window.WindowStyle == WindowStyle.None && !window.ShowInTaskbar && !window.ShowActivated))
+            if (WindowCentering.IsOverlay(window))
             {
                 return;
             }
@@ -866,6 +909,7 @@ namespace Fluent11Helper
                 HltbSelectDialog.TryApply(window);
             }
 
+            ActionDialog.Apply(window);
             if (settings.Settings.CenterWindows)
             {
                 WindowCentering.Apply(window);

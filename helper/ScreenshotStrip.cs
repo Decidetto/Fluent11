@@ -68,13 +68,14 @@ namespace Fluent11Helper
             }
 
             var gameId = game.Id;
+            var trailerThumb = trailer != null ? TrailerThumbnails.PathFor(gameId) : null;
             var basePath = groupsType == null ? null : plugin.GetPluginUserDataPath();
             Start(() =>
             {
                 var items = new List<ShotThumb>();
                 if (trailer != null)
                 {
-                    items.Add(TrailerThumb(trailer));
+                    items.Add(TrailerThumb(trailer, trailerThumb));
                 }
 
                 if (groupsType != null)
@@ -88,9 +89,29 @@ namespace Fluent11Helper
             });
         }
 
-        private static ShotThumb TrailerThumb(string path)
+        private static ShotThumb TrailerThumb(string path, string thumb)
         {
-            return new ShotThumb { Path = path, FullPath = path, IsVideo = true, IsTrailer = true, Image = Cached(VideoKey(path)) };
+            return new ShotThumb { Path = path, FullPath = path, ThumbPath = thumb, IsVideo = true, IsTrailer = true, Image = Cached(thumb ?? VideoKey(path)) };
+        }
+
+        public static void Refresh(Guid gameId, string thumbPath)
+        {
+            lock (cache)
+            {
+                foreach (var key in new[] { CacheKey(thumbPath, false), CacheKey(thumbPath, true) })
+                {
+                    if (cache.TryGetValue(key, out var node))
+                    {
+                        cacheOrder.Remove(node);
+                        cache.Remove(key);
+                    }
+                }
+            }
+
+            if (api != null && gameId == currentGame)
+            {
+                OnGameSelected(api.Database.Games.Get(gameId));
+            }
         }
 
         private static INotifyPropertyChanged watchedSettings;
@@ -159,7 +180,7 @@ namespace Fluent11Helper
 
                     var watch = Stopwatch.StartNew();
                     var published = false;
-                    var local = items.Where(a => !IsWeb(a.Path) && !a.IsTrailer).ToList();
+                    var local = items.Where(a => a.IsTrailer ? a.ThumbPath != null && a.Image == null : !IsWeb(a.Path)).ToList();
                     for (var i = 0; i < local.Count; i++)
                     {
                         if (run != generation)
@@ -167,7 +188,7 @@ namespace Fluent11Helper
                             return;
                         }
 
-                        local[i].Image = Load(local[i].Path);
+                        local[i].Image = Load(local[i].ThumbPath ?? local[i].Path);
                         if (!published && (i + 1 >= FirstBatch || watch.ElapsedMilliseconds > 150))
                         {
                             published = PublishFrom(run, items);
@@ -789,6 +810,7 @@ namespace Fluent11Helper
         public bool IsVideo { get; set; }
         public bool IsTrailer { get; set; }
         internal string Path { get; set; }
+        internal string ThumbPath { get; set; }
         internal string FullPath { get; set; }
         internal string Source { get; set; }
     }

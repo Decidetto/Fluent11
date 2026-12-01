@@ -20,7 +20,9 @@ namespace Fluent11Helper
     internal class StatisticsPage
     {
         private static readonly ILogger logger = LogManager.GetLogger();
-        private const string PageFile = "Views\\Fluent11StatisticsPage.xaml";
+        private const string PageFile = "Fluent11\\Pages\\Fluent11StatisticsPage.xaml";
+        private const string OverviewWidgetFile = "Fluent11\\Widgets\\Fluent11WidgetStatsOverview.xaml";
+        private const string SourcesWidgetFile = "Fluent11\\Widgets\\Fluent11WidgetStatsSources.xaml";
 
         private readonly IPlayniteAPI api;
         private readonly string themeDir;
@@ -86,6 +88,8 @@ namespace Fluent11Helper
 
                 host.DataContext = model;
                 host.AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler(OnClick));
+                PageTools.InsertWidget(host.Content as FrameworkElement, "StatsOverviewWidget", themeDir, OverviewWidgetFile);
+                ConnectSourcesTabs(PageTools.InsertWidget(host.Content as FrameworkElement, "StatsSourcesWidget", themeDir, SourcesWidgetFile));
 
                 flyout = (host.Content as FrameworkElement)?.FindName("GameFlyout") as Popup;
                 if (flyout != null)
@@ -174,7 +178,7 @@ namespace Fluent11Helper
             {
                 var includeHidden = settings().StatsIncludeHidden;
                 var includeUnplayed = settings().StatsIncludeUnplayed;
-                var games = api.Database.Games.Where(a => includeHidden || !a.Hidden).Where(MatchesFilter).ToList();
+                var games = IncludedGames().Where(MatchesFilter).ToList();
 
                 var played = games.Where(a => a.Playtime > 0).ToList();
                 totalPlaytime = 0;
@@ -190,14 +194,15 @@ namespace Fluent11Helper
                 }
 
                 model.Total = games.Count;
-                model.Installed = games.Count(a => a.IsInstalled);
                 model.Favorites = games.Count(a => a.Favorite);
                 model.Hidden = games.Count(a => a.Hidden);
                 model.PlayedCount = played.Count;
+                model.NotPlayedCount = games.Count - played.Count;
+                model.PlayedShare = new GridLength(model.PlayedCount, GridUnitType.Star);
+                model.NotPlayedShare = new GridLength(games.Count == 0 ? 1 : model.NotPlayedCount, GridUnitType.Star);
                 model.PlaytimeText = GameText.Hours(totalPlaytime);
                 model.AverageText = played.Count > 0 ? GameText.Time(totalPlaytime / (ulong)played.Count) : "-";
-                model.InstallSizeText = FormatSize(installSize);
-                model.InstalledPercent = Percent(model.Installed, games.Count);
+                model.InstalledText = games.Count(a => a.IsInstalled) + " · " + FormatSize(installSize);
 
                 var maxPlaytime = played.Count > 0 ? played.Max(a => a.Playtime) : 1;
                 allGames = (includeUnplayed ? games : played).Select(a => new StatsGame(a, maxPlaytime, GameText.CoverPath(api, a))).ToList();
@@ -205,9 +210,11 @@ namespace Fluent11Helper
 
                 model.Completion = Bars(games, a => a.CompletionStatus?.Name ?? "No status");
                 model.Sources = Bars(games, a => a.Source?.Name ?? "Playnite");
+                model.SourcesPlaytime = PlaytimeBars(played, a => a.Source?.Name ?? "Playnite");
 
                 model.FilterText = filterKind == null ? null : filterKind + ": " + filterName;
-                model.IsFilterActive = filterKind != null || includeHidden || includeUnplayed;
+                model.IsFilterActive = filterKind != null || includeHidden || includeUnplayed
+                    || (settings().StatsIncludeDuplicates && DuplicateHiderData.IsInstalled(api));
                 model.Notify(null);
             }
             catch (Exception e)
@@ -262,9 +269,46 @@ namespace Fluent11Helper
         private static List<StatsBar> Bars(List<Game> games, Func<Game, string> name)
         {
             return games.GroupBy(name)
-                .Select(a => new StatsBar(a.Key, a.Count(), Percent(a.Count(), games.Count)))
+                .Select(a => new { Name = a.Key, Count = a.Count() })
                 .OrderByDescending(a => a.Count).ThenBy(a => a.Name)
+                .Select(a => new StatsBar(a.Name, a.Count.ToString(CultureInfo.CurrentCulture), Percent(a.Count, games.Count)))
                 .ToList();
+        }
+
+        private static List<StatsBar> PlaytimeBars(List<Game> played, Func<Game, string> name)
+        {
+            var total = played.Sum(a => (double)a.Playtime);
+            return played.GroupBy(name)
+                .Select(a => new { Name = a.Key, Playtime = a.Sum(g => (double)g.Playtime) })
+                .OrderByDescending(a => a.Playtime).ThenBy(a => a.Name)
+                .Select(a => new StatsBar(a.Name, GameText.Hours(a.Playtime), total > 0 ? 100.0 * a.Playtime / total : 0))
+                .ToList();
+        }
+
+        private void ConnectSourcesTabs(FrameworkElement widget)
+        {
+            if (!(widget?.FindName("SourcesGamesTab") is ToggleButton gamesTab))
+            {
+                return;
+            }
+
+            if (settings().StatsSourcesByPlaytime && widget.FindName("SourcesPlaytimeTab") is ToggleButton playtimeTab)
+            {
+                playtimeTab.IsChecked = true;
+            }
+
+            gamesTab.Checked += (s, e) => SaveSourcesTab(false);
+            gamesTab.Unchecked += (s, e) => SaveSourcesTab(true);
+        }
+
+        private void SaveSourcesTab(bool byPlaytime)
+        {
+            var options = settings();
+            if (options.StatsSourcesByPlaytime != byPlaytime)
+            {
+                options.StatsSourcesByPlaytime = byPlaytime;
+                saveSettings();
+            }
         }
 
         private static double Percent(int value, int total)
@@ -557,7 +601,7 @@ namespace Fluent11Helper
         private void ShowFilterMenu(UIElement target)
         {
             var includeHidden = settings().StatsIncludeHidden;
-            var games = api.Database.Games.Where(a => includeHidden || !a.Hidden).ToList();
+            var games = IncludedGames().ToList();
             var menu = new ContextMenu { PlacementTarget = target, Placement = PlacementMode.Bottom };
 
             menu.Items.Add(Option("All games", filterKind == null, null, Guid.Empty, null));
@@ -573,6 +617,19 @@ namespace Fluent11Helper
                 Load();
             };
             menu.Items.Add(hidden);
+            if (DuplicateHiderData.IsInstalled(api))
+            {
+                var includeDuplicates = settings().StatsIncludeDuplicates;
+                var duplicates = new MenuItem { Header = "Include duplicates", IsCheckable = true, IsChecked = includeDuplicates };
+                duplicates.Click += (s, a) =>
+                {
+                    settings().StatsIncludeDuplicates = !includeDuplicates;
+                    saveSettings();
+                    Load();
+                };
+                menu.Items.Add(duplicates);
+            }
+
             var includeUnplayed = settings().StatsIncludeUnplayed;
             var unplayed = new MenuItem { Header = "Include unplayed games", IsCheckable = true, IsChecked = includeUnplayed };
             unplayed.Click += (s, a) =>
@@ -583,6 +640,13 @@ namespace Fluent11Helper
             };
             menu.Items.Add(unplayed);
             PageTools.OpenBarMenu(menu, target);
+        }
+
+        private IEnumerable<Game> IncludedGames()
+        {
+            var options = settings();
+            var copyTag = DuplicateHiderData.HiddenTagId(api);
+            return api.Database.Games.Where(a => DuplicateHiderData.IsIncluded(a, copyTag, options.StatsIncludeHidden, options.StatsIncludeDuplicates));
         }
 
         private MenuItem Submenu(string kind, IEnumerable<Guid> ids, Func<Guid, string> name)
@@ -655,19 +719,21 @@ namespace Fluent11Helper
         public List<StatsGame> Games { get; set; } = new List<StatsGame>();
         public List<StatsBar> Completion { get; set; } = new List<StatsBar>();
         public List<StatsBar> Sources { get; set; } = new List<StatsBar>();
+        public List<StatsBar> SourcesPlaytime { get; set; } = new List<StatsBar>();
         public string FilterText { get; set; }
         public string SortText { get; set; }
         public bool IsFilterActive { get; set; }
 
         public int Total { get; set; }
-        public int Installed { get; set; }
-        public double InstalledPercent { get; set; }
         public int Favorites { get; set; }
         public int Hidden { get; set; }
         public int PlayedCount { get; set; }
+        public int NotPlayedCount { get; set; }
+        public GridLength PlayedShare { get; set; }
+        public GridLength NotPlayedShare { get; set; }
         public string PlaytimeText { get; set; }
         public string AverageText { get; set; }
-        public string InstallSizeText { get; set; }
+        public string InstalledText { get; set; }
 
         public void Notify(string property)
         {
@@ -706,13 +772,13 @@ namespace Fluent11Helper
     public class StatsBar
     {
         public string Name { get; }
-        public int Count { get; }
+        public string ValueText { get; }
         public double Percent { get; }
 
-        public StatsBar(string name, int count, double percent)
+        public StatsBar(string name, string valueText, double percent)
         {
             Name = name;
-            Count = count;
+            ValueText = valueText;
             Percent = percent;
         }
     }

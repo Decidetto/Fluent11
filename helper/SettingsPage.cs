@@ -16,7 +16,7 @@ namespace Fluent11Helper
     internal static class SettingsPage
     {
         private static readonly ILogger logger = LogManager.GetLogger();
-        private const string PageFile = "Views\\Fluent11SettingsPage.xaml";
+        private const string PageFile = "Fluent11\\Pages\\Fluent11SettingsPage.xaml";
         private static readonly TimeSpan SaveDelay = TimeSpan.FromMilliseconds(400);
 
         private static Fluent11HelperSettingsViewModel model;

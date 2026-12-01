@@ -5,7 +5,6 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.ComponentModel;
-using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -24,41 +23,25 @@ namespace Fluent11Helper
     internal class AchievementsPage
     {
         private static readonly ILogger logger = LogManager.GetLogger();
-        private const string PageFile = "Views\\Fluent11AchievementsPage.xaml";
-
-        private const double RingSize = 96;
-        private const double RingThickness = 8;
-        private const int ShowcaseCount = 6;
-        private const int UnlockDays = 30;
-        private const int UnlockMonths = 12;
-        private const int ThemeSummaryLimit = 10;
-        private const double MinBarFraction = 0.04;
+        private const string PageFile = "Fluent11\\Pages\\Fluent11AchievementsPage.xaml";
 
         private readonly IPlayniteAPI api;
         private readonly string themeDir;
         private readonly Func<Fluent11HelperSettings> settings;
         private readonly Action saveSettings;
+        private Guid? copyTag;
         private Control view;
 
         private ItemsControl gameList;
         private string searchText = string.Empty;
         private UIElement filterDot;
         private TextBlock sortText;
-        private System.Windows.Shapes.Path ring;
-        private TextBlock ringPercent;
-        private TextBlock rankText;
-        private TextBlock nextRankText;
-        private ItemsControl showcase;
-        private ItemsControl unlockBars;
-        private ToggleButton unlockDaysTab;
-        private TextBlock unlockSummary;
-        private TextBlock unlockStart;
-        private TextBlock unlockEnd;
-        private Dictionary<DateTime, int> unlockCounts;
+        private readonly AchOverviewWidget overview;
+        private readonly UnlocksWidget unlocks;
+        private readonly RecentUnlocksWidget recentUnlocks = new RecentUnlocksWidget();
 
         private object games;
         private ListCollectionView gamesView;
-        private object rarityList;
         private DispatcherTimer searchTimer;
         private bool updatePending;
 
@@ -68,6 +51,8 @@ namespace Fluent11Helper
             this.themeDir = themeDir;
             this.settings = settings;
             this.saveSettings = saveSettings;
+            overview = new AchOverviewWidget(api);
+            unlocks = new UnlocksWidget(api, settings, saveSettings);
         }
 
         public static bool IsPlayniteAchievementsInstalled(IPlayniteAPI api)
@@ -285,25 +270,19 @@ namespace Fluent11Helper
             PageTools.BindPlayniteSettings(root);
             filterDot = root.FindName("FilterDot") as UIElement;
             sortText = root.FindName("SortText") as TextBlock;
-            ring = root.FindName("ProgressRing") as System.Windows.Shapes.Path;
-            ringPercent = root.FindName("RingPercent") as TextBlock;
-            rankText = root.FindName("RankText") as TextBlock;
-            nextRankText = root.FindName("NextRankText") as TextBlock;
-            showcase = root.FindName("Showcase") as ItemsControl;
-            unlockBars = root.FindName("UnlockBars") as ItemsControl;
-            unlockDaysTab = root.FindName("UnlockDaysTab") as ToggleButton;
-            unlockSummary = root.FindName("UnlockSummary") as TextBlock;
-            unlockStart = root.FindName("UnlockStart") as TextBlock;
-            unlockEnd = root.FindName("UnlockEnd") as TextBlock;
-            if (unlockDaysTab != null)
+            if (root.FindName("AchOverviewWidget") is ContentControl overviewHost)
             {
-                if (settings().AchUnlocksByMonth && root.FindName("UnlockMonthsTab") is ToggleButton monthsTab)
-                {
-                    monthsTab.IsChecked = true;
-                }
+                overviewHost.Content = overview.Load(themeDir);
+            }
 
-                unlockDaysTab.Checked += (s, e) => UnlockRangeChanged();
-                unlockDaysTab.Unchecked += (s, e) => UnlockRangeChanged();
+            if (root.FindName("UnlocksWidget") is ContentControl unlocksHost)
+            {
+                unlocksHost.Content = unlocks.Load(themeDir);
+            }
+
+            if (root.FindName("RecentUnlocksWidget") is ContentControl recentHost)
+            {
+                recentHost.Content = recentUnlocks.Load(themeDir);
             }
 
             searchTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(200) };
@@ -362,10 +341,9 @@ namespace Fluent11Helper
             try
             {
                 UpdateGames(Reflect.GetMember(data, "GameSummariesDesc"));
-                UpdateRing(Reflect.GetMember(data, "TotalOverall"));
-                UpdateRank(Reflect.GetMember(data, "CollectorScore"));
-                UpdateShowcase(data);
-                UpdateUnlocks();
+                overview.Update(data);
+                unlocks.Update();
+                recentUnlocks.Update(data);
             }
             catch (Exception e)
             {
@@ -381,6 +359,7 @@ namespace Fluent11Helper
             }
 
             games = source;
+            copyTag = DuplicateHiderData.HiddenTagId(api);
             gamesView = source is IList list ? new ListCollectionView(list) : null;
             if (gamesView != null)
             {
@@ -399,7 +378,8 @@ namespace Fluent11Helper
                 return false;
             }
 
-            if (!options.AchShowHidden && Reflect.GetMember(item, "GameId") is Guid id && api.Database.Games.Get(id)?.Hidden == true)
+            if (Reflect.GetMember(item, "GameId") is Guid id
+                && !DuplicateHiderData.IsIncluded(api.Database.Games.Get(id), copyTag, options.AchShowHidden, options.AchShowDuplicates))
             {
                 return false;
             }
@@ -429,6 +409,10 @@ namespace Fluent11Helper
             yield return Option("Completed games only", options.AchCompletedOnly, () => options.AchCompletedOnly = !options.AchCompletedOnly);
             yield return new Separator();
             yield return Option("Include hidden games", options.AchShowHidden, () => options.AchShowHidden = !options.AchShowHidden);
+            if (DuplicateHiderData.IsInstalled(api))
+            {
+                yield return Option("Include duplicates", options.AchShowDuplicates, () => options.AchShowDuplicates = !options.AchShowDuplicates);
+            }
         }
 
         private MenuItem Option(string header, bool isChecked, Action apply)
@@ -462,7 +446,8 @@ namespace Fluent11Helper
             if (filterDot != null)
             {
                 var options = settings();
-                filterDot.Visibility = options.AchCompletedOnly || options.AchShowHidden ? Visibility.Visible : Visibility.Collapsed;
+                filterDot.Visibility = options.AchCompletedOnly || options.AchShowHidden || (options.AchShowDuplicates && DuplicateHiderData.IsInstalled(api))
+                    ? Visibility.Visible : Visibility.Collapsed;
             }
         }
 
@@ -526,266 +511,6 @@ namespace Fluent11Helper
                 var name = Reflect.GetMember(item, "SortingName") as string;
                 return string.IsNullOrEmpty(name) ? Reflect.GetMember(item, "Name") as string : name;
             }
-        }
-
-        private void UpdateRing(object totals)
-        {
-            var unlocked = Reflect.GetMember(totals, "Unlocked") is int u ? u : 0;
-            var total = Reflect.GetMember(totals, "Total") is int t ? t : 0;
-            var fraction = total > 0 ? Math.Min(1.0, (double)unlocked / total) : 0;
-
-            if (ringPercent != null)
-            {
-                ringPercent.Text = total > 0 ? Math.Floor(fraction * 100).ToString(CultureInfo.CurrentCulture) + " %" : "–";
-            }
-
-            if (ring == null)
-            {
-                return;
-            }
-
-            var center = RingSize / 2;
-            var radius = (RingSize - RingThickness) / 2;
-            Geometry geometry = null;
-            if (fraction >= 1)
-            {
-                geometry = new EllipseGeometry(new Point(center, center), radius, radius);
-            }
-            else if (fraction > 0)
-            {
-                var angle = fraction * 2 * Math.PI;
-                var end = new Point(center + radius * Math.Sin(angle), center - radius * Math.Cos(angle));
-                var figure = new PathFigure { StartPoint = new Point(center, center - radius), IsClosed = false };
-                figure.Segments.Add(new ArcSegment(end, new Size(radius, radius), 0, fraction > 0.5, SweepDirection.Clockwise, true));
-                geometry = new PathGeometry(new[] { figure });
-            }
-
-            geometry?.Freeze();
-            ring.Data = geometry;
-        }
-
-        private void UpdateRank(object score)
-        {
-            if (rankText == null || !(score is int value))
-            {
-                return;
-            }
-
-            var snapshot = CallScoring("AchievementLevelCalculator", "CalculateModern", value);
-            var rank = Reflect.GetMember(snapshot, "Rank") as string ?? Reflect.GetMember(view?.DataContext, "CollectorRank") as string;
-            var current = CallScoring("AchievementRankPresentation", "FormatRank", rank) as string;
-            if (!string.IsNullOrEmpty(current))
-            {
-                rankText.Text = current;
-            }
-
-            if (nextRankText == null)
-            {
-                return;
-            }
-
-            var next = CallScoring("AchievementRankPresentation", "FormatRank", Reflect.GetMember(snapshot, "NextRank") as string) as string;
-            var nextLevel = Reflect.GetMember(snapshot, "RankEndLevel") is int end ? end + 1 : 0;
-            var isMax = Reflect.GetMember(snapshot, "IsMaxLevel") is bool max && max;
-            if (string.IsNullOrEmpty(next) || nextLevel <= 0 || isMax)
-            {
-                nextRankText.Visibility = Visibility.Collapsed;
-                return;
-            }
-
-            nextRankText.Text = "Next: " + next + " at level " + nextLevel.ToString(CultureInfo.CurrentCulture);
-            nextRankText.Visibility = Visibility.Visible;
-        }
-
-        private readonly Dictionary<string, MethodInfo> scoringMethods = new Dictionary<string, MethodInfo>();
-
-        private object CallScoring<T>(string type, string method, T argument)
-        {
-            if (argument == null)
-            {
-                return null;
-            }
-
-            try
-            {
-                var key = type + "." + method;
-                if (!scoringMethods.TryGetValue(key, out var info))
-                {
-                    info = FindPlayniteAchievements(api)?.GetType().Assembly
-                        .GetType("PlayniteAchievements.Models.Achievements.Scoring." + type)?
-                        .GetMethod(method, new[] { typeof(T) });
-                    scoringMethods[key] = info;
-                }
-
-                return info?.Invoke(null, new object[] { argument });
-            }
-            catch (Exception e)
-            {
-                logger.Error(e, "Fluent 11: failed to call Playnite Achievements " + type + "." + method + ".");
-                return null;
-            }
-        }
-
-        private void UpdateShowcase(object data)
-        {
-            if (showcase == null)
-            {
-                return;
-            }
-
-            var all = Reflect.GetMember(data, "AllAchievementsRarityAsc");
-            if (all != null && ReferenceEquals(all, rarityList))
-            {
-                return;
-            }
-
-            rarityList = all;
-            List<object> items;
-            if (all is IEnumerable list)
-            {
-                items = list.Cast<object>()
-                    .Where(a => Reflect.GetMember(a, "Unlocked") is bool unlocked && unlocked)
-                    .OrderBy(a => Reflect.GetMember(a, "RaritySortValue") is double value ? value : double.MaxValue)
-                    .Take(ShowcaseCount)
-                    .ToList();
-            }
-            else
-            {
-                items = (Reflect.GetMember(data, "RarestRecentUnlocksTop10") as IEnumerable)?.Cast<object>().Take(ShowcaseCount).ToList()
-                    ?? new List<object>();
-            }
-
-            showcase.ItemsSource = items;
-        }
-
-        internal static Dictionary<DateTime, int> GetUnlockCounts(IPlayniteAPI api)
-        {
-            var service = Reflect.GetMember(FindPlayniteAchievements(api), "AchievementDataService");
-            var summary = FindUnlockSummaryMethod(service)?.Invoke(service, new object[] { ThemeSummaryLimit });
-            if (!(Reflect.GetMember(summary, "GlobalUnlockCountsByDate") is IDictionary counts))
-            {
-                return null;
-            }
-
-            var copy = new Dictionary<DateTime, int>();
-            foreach (DictionaryEntry entry in counts)
-            {
-                if (entry.Key is DateTime day && entry.Value is int count)
-                {
-                    copy[day.Date] = count;
-                }
-            }
-
-            return copy;
-        }
-
-        internal static MethodInfo FindUnlockSummaryMethod(object service)
-        {
-            return service?.GetType().GetMethod("GetCachedSummaryDataForTheme", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic,
-                null, new[] { typeof(int) }, null);
-        }
-
-        private void UpdateUnlocks()
-        {
-            if (unlockBars == null)
-            {
-                return;
-            }
-
-            try
-            {
-                unlockCounts = GetUnlockCounts(api);
-            }
-            catch (Exception e)
-            {
-                logger.Error(e, "Fluent 11: failed to read Playnite Achievements unlock history.");
-                unlockCounts = null;
-            }
-
-            ShowUnlocks();
-        }
-
-        private void UnlockRangeChanged()
-        {
-            ShowUnlocks();
-            var byMonth = unlockDaysTab?.IsChecked == false;
-            var options = settings();
-            if (options.AchUnlocksByMonth != byMonth)
-            {
-                options.AchUnlocksByMonth = byMonth;
-                saveSettings();
-            }
-        }
-
-        private void ShowUnlocks()
-        {
-            if (unlockBars == null)
-            {
-                return;
-            }
-
-            var days = unlockDaysTab?.IsChecked != false;
-            var culture = CultureInfo.GetCultureInfo("en-US");
-            var today = DateTime.Today;
-            var points = new List<KeyValuePair<DateTime, int>>();
-            if (days)
-            {
-                for (var day = today.AddDays(1 - UnlockDays); day <= today; day = day.AddDays(1))
-                {
-                    points.Add(new KeyValuePair<DateTime, int>(day, unlockCounts != null && unlockCounts.TryGetValue(day, out var count) ? count : 0));
-                }
-            }
-            else
-            {
-                var month = new DateTime(today.Year, today.Month, 1);
-                for (var start = month.AddMonths(1 - UnlockMonths); start <= month; start = start.AddMonths(1))
-                {
-                    var end = start.AddMonths(1);
-                    var sum = unlockCounts?.Where(a => a.Key >= start && a.Key < end).Sum(a => a.Value) ?? 0;
-                    points.Add(new KeyValuePair<DateTime, int>(start, sum));
-                }
-            }
-
-            var max = points.Max(a => a.Value);
-            unlockBars.ItemsSource = points.Select(a => new UnlockBar(
-                max > 0 && a.Value > 0 ? Math.Max(MinBarFraction, (double)a.Value / max) : 0,
-                (days ? a.Key.ToString("M", culture) : a.Key.ToString("Y", culture)) + " · " + Achievements(a.Value))).ToList();
-
-            var total = points.Sum(a => a.Value);
-            if (unlockSummary != null)
-            {
-                unlockSummary.Text = unlockCounts == null ? "No data from Playnite Achievements"
-                    : Achievements(total) + (days ? " in the last 30 days" : " in the last 12 months");
-            }
-
-            if (unlockStart != null)
-            {
-                unlockStart.Text = days ? points[0].Key.ToString("M", culture) : points[0].Key.ToString("MMM yyyy", culture);
-            }
-
-            if (unlockEnd != null)
-            {
-                unlockEnd.Text = days ? "Today" : "This month";
-            }
-        }
-
-        private static string Achievements(int count)
-        {
-            return count.ToString("N0", CultureInfo.CurrentCulture) + (count == 1 ? " achievement" : " achievements");
-        }
-
-        public sealed class UnlockBar
-        {
-            public UnlockBar(double fraction, string tip)
-            {
-                Filled = new GridLength(fraction, GridUnitType.Star);
-                Empty = new GridLength(1 - fraction, GridUnitType.Star);
-                Tip = tip;
-            }
-
-            public GridLength Filled { get; }
-            public GridLength Empty { get; }
-            public string Tip { get; }
         }
 
         #endregion
