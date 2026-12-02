@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
-using System.Reflection;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -20,7 +20,6 @@ namespace Fluent11Helper
 
         private const int UnlockDays = 30;
         private const int UnlockMonths = 12;
-        private const int ThemeSummaryLimit = 10;
         private const double MinBarFraction = 0.04;
 
         private readonly IPlayniteAPI api;
@@ -32,6 +31,7 @@ namespace Fluent11Helper
         private TextBlock start;
         private TextBlock end;
         private Dictionary<DateTime, int> counts;
+        private int loadVersion;
 
         public UnlocksWidget(IPlayniteAPI api, Func<Fluent11HelperSettings> settings, Action saveSettings)
         {
@@ -78,35 +78,26 @@ namespace Fluent11Helper
 
         internal static Dictionary<DateTime, int> GetUnlockCounts(IPlayniteAPI api)
         {
-            var service = Reflect.GetMember(AchievementsPage.FindPlayniteAchievements(api), "AchievementDataService");
-            var method = FindUnlockSummaryMethod(service);
-            var summary = method?.Invoke(service, method.GetParameters().Length == 2
-                ? new object[] { ThemeSummaryLimit, true }
-                : new object[] { ThemeSummaryLimit });
-            if (!(Reflect.GetMember(summary, "GlobalUnlockCountsByDate") is IDictionary counts))
+            var service = AchievementQueries.Service(api);
+            if (!AchievementQueries.IsAvailable(service))
             {
                 return null;
             }
 
-            var copy = new Dictionary<DateTime, int>();
-            foreach (DictionaryEntry entry in counts)
+            // Only the unlocks the chart can show: from the first day of its oldest month.
+            var today = DateTime.Today;
+            var from = new DateTime(today.Year, today.Month, 1).AddMonths(1 - UnlockMonths);
+            var counts = new Dictionary<DateTime, int>();
+            foreach (var row in AchievementQueries.Read(service, AchievementQueries.UnlockedSince(service, from)) ?? new object[0])
             {
-                if (entry.Key is DateTime day && entry.Value is int count)
+                if (Reflect.GetMember(row, "UnlockTimeUtc") is DateTime unlocked)
                 {
-                    copy[day.Date] = count;
+                    var day = DateTime.SpecifyKind(unlocked, DateTimeKind.Utc).ToLocalTime().Date;
+                    counts[day] = counts.TryGetValue(day, out var count) ? count + 1 : 1;
                 }
             }
 
-            return copy;
-        }
-
-        internal static MethodInfo FindUnlockSummaryMethod(object service)
-        {
-            var type = service?.GetType();
-            return type?.GetMethod("GetCachedSummaryDataForOverview", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic,
-                    null, new[] { typeof(int), typeof(bool) }, null)
-                ?? type?.GetMethod("GetCachedSummaryDataForTheme", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic,
-                    null, new[] { typeof(int) }, null);
+            return counts;
         }
 
         public void Update()
@@ -116,17 +107,22 @@ namespace Fluent11Helper
                 return;
             }
 
-            try
+            var version = ++loadVersion;
+            Task.Run(() => GetUnlockCounts(api)).ContinueWith(task =>
             {
-                counts = GetUnlockCounts(api);
-            }
-            catch (Exception e)
-            {
-                logger.Error(e, "Fluent 11: failed to read Playnite Achievements unlock history.");
-                counts = null;
-            }
+                if (version != loadVersion)
+                {
+                    return;
+                }
 
-            ShowUnlocks();
+                if (task.Exception != null)
+                {
+                    logger.Error(task.Exception.GetBaseException(), "Fluent 11: failed to read Playnite Achievements unlock history.");
+                }
+
+                counts = task.Exception == null ? task.Result : null;
+                ShowUnlocks();
+            }, TaskScheduler.FromCurrentSynchronizationContext());
         }
 
         private void UnlockRangeChanged()

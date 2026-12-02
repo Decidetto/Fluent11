@@ -168,8 +168,17 @@
         <DockPanel Grid.Row="1" Grid.Column="0" Margin="0,0,32,0">
             <DockPanel DockPanel.Dock="Top" Margin="0,0,8,12" LastChildFill="False">
                 <TextBlock Text="Games" Style="{DynamicResource SectionHeaderTextBlock}" Margin="0" VerticalAlignment="Center" />
-                <TextBlock Style="{StaticResource AchCaption}" Margin="8,2,0,0" VerticalAlignment="Center"
-                           Text="{Binding Items.Count, ElementName=GameList}" />
+                <TextBlock Margin="8,2,0,0" VerticalAlignment="Center" Text="{Binding Items.Count, ElementName=GameList}">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock" BasedOn="{StaticResource AchCaption}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Visibility, ElementName=LoadingState}" Value="Visible">
+                                    <Setter Property="Visibility" Value="Hidden" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
             </DockPanel>
 
             <Grid>
@@ -259,6 +268,9 @@
                                 <DataTrigger Binding="{Binding Items.Count, ElementName=GameList}" Value="0">
                                     <Setter Property="Visibility" Value="Visible" />
                                 </DataTrigger>
+                                <DataTrigger Binding="{Binding Visibility, ElementName=LoadingState}" Value="Visible">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
                             </Style.Triggers>
                         </Style>
                     </StackPanel.Style>
@@ -267,6 +279,15 @@
                                FontSize="{DynamicResource FontSizeLarge}" FontWeight="SemiBold" />
                     <TextBlock Text="No games with achievements match the current options." TextAlignment="Center" TextWrapping="Wrap" HorizontalAlignment="Center" Margin="0,4,0,0"
                                Foreground="{DynamicResource TextBrushDarker}" />
+                </StackPanel>
+
+                <StackPanel x:Name="LoadingState" Visibility="Collapsed" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="24" IsHitTestVisible="False">
+                    <Path Data="{DynamicResource FluentTrophyGeometry}" Fill="{DynamicResource TextBrushDarker}" Stretch="Uniform" Width="44" Height="44" HorizontalAlignment="Center" Margin="0,0,0,16" />
+                    <TextBlock Text="Loading achievements…" TextAlignment="Center" HorizontalAlignment="Center"
+                               FontSize="{DynamicResource FontSizeLarge}" FontWeight="SemiBold" />
+                    <TextBlock Text="Playnite Achievements is reading your library." TextAlignment="Center" TextWrapping="Wrap" HorizontalAlignment="Center" Margin="0,4,0,16"
+                               Foreground="{DynamicResource TextBrushDarker}" />
+                    <ProgressBar IsIndeterminate="True" Width="160" Height="3" HorizontalAlignment="Center" />
                 </StackPanel>
             </Grid>
         </DockPanel>
