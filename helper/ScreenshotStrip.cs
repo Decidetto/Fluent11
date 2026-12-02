@@ -5,7 +5,6 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.ComponentModel;
-using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -32,12 +31,13 @@ namespace Fluent11Helper
         private static bool pluginSearched;
         private static Guid currentGame;
         private static int generation;
+        private static Guid publishedGame;
+        private static readonly List<WeakReference<ScrollViewer>> scrollers = new List<WeakReference<ScrollViewer>>();
 
         private const double MinWidth = 213;
         private const double Gap = 8;
 
         private const int MaxDecodeWidth = 432;
-        private const int FirstBatch = 8;
         private const int CacheSize = 150;
         private static readonly Dictionary<string, LinkedListNode<KeyValuePair<string, BitmapSource>>> cache =
             new Dictionary<string, LinkedListNode<KeyValuePair<string, BitmapSource>>>(StringComparer.OrdinalIgnoreCase);
@@ -71,8 +71,8 @@ namespace Fluent11Helper
                     items.Add(TrailerThumb(trailer, TrailerThumbnails.PathFor(game.Id)));
                 }
 
-                items.AddRange(Shots(out var loading));
-                StartAndPublish(items, loading);
+                items.AddRange(Shots());
+                StartAndPublish(items);
             }
             catch (Exception e)
             {
@@ -88,27 +88,23 @@ namespace Fluent11Helper
             Publish(new List<ShotThumb>());
         }
 
-        private static void StartAndPublish(List<ShotThumb> items, bool loading)
+        // Tiles show at once and fade in through the theme as their bitmaps arrive.
+        private static void StartAndPublish(List<ShotThumb> items)
         {
             Start(() => items);
-            if (loading || !items.Any(a => !a.IsTrailer))
-            {
-                Publish(items);
-            }
+            Publish(items);
         }
 
         // The strip follows Screenshot Utilities' display state: placeholders while it loads, else its groups for this game.
-        private static List<ShotThumb> Shots(out bool loading)
+        private static List<ShotThumb> Shots()
         {
-            loading = false;
             var addonSettings = settings.ScreenshotStrip && FindPlugin() != null ? AddonSettings() : null;
             if (addonSettings == null)
             {
                 return new List<ShotThumb>();
             }
 
-            loading = true.Equals(Reflect.GetMember(addonSettings, "IsViewerControlLoading"));
-            if (loading)
+            if (true.Equals(Reflect.GetMember(addonSettings, "IsViewerControlLoading")))
             {
                 var count = (int)Math.Ceiling(SystemParameters.VirtualScreenWidth / (MinWidth + Gap));
                 if (settings.ScreenshotLimit > 0)
@@ -194,7 +190,7 @@ namespace Fluent11Helper
 
             try
             {
-                var items = Shots(out var loading);
+                var items = Shots();
                 var current = settings.ScreenshotThumbs.Where(a => !a.IsTrailer);
                 if (items.Select(a => a.Path).SequenceEqual(current.Select(a => a.Path), StringComparer.OrdinalIgnoreCase))
                 {
@@ -202,7 +198,7 @@ namespace Fluent11Helper
                 }
 
                 items.InsertRange(0, settings.ScreenshotThumbs.Where(a => a.IsTrailer));
-                StartAndPublish(items, loading);
+                StartAndPublish(items);
             }
             catch (Exception ex)
             {
@@ -224,26 +220,14 @@ namespace Fluent11Helper
                         return;
                     }
 
-                    var watch = Stopwatch.StartNew();
-                    var published = false;
-                    var local = items.Where(a => a.IsTrailer ? a.ThumbPath != null && a.Image == null : !a.IsPlaceholder && !IsWeb(a.Path)).ToList();
-                    for (var i = 0; i < local.Count; i++)
+                    foreach (var item in items.Where(a => a.IsTrailer ? a.ThumbPath != null && a.Image == null : !a.IsPlaceholder && !IsWeb(a.Path)).ToList())
                     {
                         if (run != generation)
                         {
                             return;
                         }
 
-                        local[i].Image = Load(local[i].ThumbPath ?? local[i].Path);
-                        if (!published && (i + 1 >= FirstBatch || watch.ElapsedMilliseconds > 150))
-                        {
-                            published = PublishFrom(run, items);
-                        }
-                    }
-
-                    if (!published && !PublishFrom(run, items))
-                    {
-                        return;
+                        item.Image = Load(item.ThumbPath ?? item.Path);
                     }
 
                     foreach (var item in items.Where(a => a.IsTrailer && a.Image == null))
@@ -273,20 +257,15 @@ namespace Fluent11Helper
             });
         }
 
-        private static bool PublishFrom(int run, List<ShotThumb> items)
-        {
-            api.MainView.UIDispatcher.Invoke(() =>
-            {
-                if (run == generation)
-                {
-                    Publish(items);
-                }
-            });
-            return run == generation;
-        }
-
         private static void Publish(List<ShotThumb> items)
         {
+            // Every publish passes here, so a new game resets the strip once, whichever OnGameSelected runs first.
+            if (publishedGame != currentGame)
+            {
+                publishedGame = currentGame;
+                ResetScroll();
+            }
+
             if (settings.ScreenshotThumbs.Count != 0 || items.Count != 0)
             {
                 settings.ScreenshotThumbs = items;
@@ -696,6 +675,12 @@ namespace Fluent11Helper
                 return;
             }
 
+            // A scroller has an offset only after its first layout, which raises SizeChanged, so this registers every one ResetScroll needs.
+            if (!scrollers.Any(a => a.TryGetTarget(out var known) && known == scroller))
+            {
+                scrollers.Add(new WeakReference<ScrollViewer>(scroller));
+            }
+
             var available = e.NewSize.Width;
             if (available <= 0)
             {
@@ -757,14 +742,36 @@ namespace Fluent11Helper
             public EventHandler Handler;
         }
 
-        private static void SmoothScrollTo(ScrollViewer scroller, double target)
+        private static void ResetScroll()
         {
-            var animation = scrollAnimations.GetOrCreateValue(scroller);
+            scrollers.RemoveAll(a => !a.TryGetTarget(out _));
+            foreach (var reference in scrollers)
+            {
+                if (reference.TryGetTarget(out var scroller))
+                {
+                    if (scrollAnimations.TryGetValue(scroller, out var animation))
+                    {
+                        StopScroll(animation);
+                    }
+
+                    scroller.ScrollToHorizontalOffset(0);
+                }
+            }
+        }
+
+        private static void StopScroll(ScrollAnimation animation)
+        {
             if (animation.Handler != null)
             {
                 CompositionTarget.Rendering -= animation.Handler;
                 animation.Handler = null;
             }
+        }
+
+        private static void SmoothScrollTo(ScrollViewer scroller, double target)
+        {
+            var animation = scrollAnimations.GetOrCreateValue(scroller);
+            StopScroll(animation);
 
             if (!SystemParameters.ClientAreaAnimation)
             {
