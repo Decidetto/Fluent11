@@ -36,15 +36,17 @@ namespace Fluent11Helper
         private ItemsControl gameList;
         private string searchText = string.Empty;
         private UIElement filterDot;
+        private UIElement loadingState;
         private TextBlock sortText;
         private readonly AchOverviewWidget overview;
         private readonly UnlocksWidget unlocks;
-        private readonly RecentUnlocksWidget recentUnlocks = new RecentUnlocksWidget();
+        private readonly RecentUnlocksWidget recentUnlocks;
 
         private object games;
         private ListCollectionView gamesView;
         private DispatcherTimer searchTimer;
         private bool updatePending;
+        private bool unlocksStale = true;
 
         public AchievementsPage(IPlayniteAPI api, string themeDir, Func<Fluent11HelperSettings> settings, Action saveSettings)
         {
@@ -54,6 +56,7 @@ namespace Fluent11Helper
             this.saveSettings = saveSettings;
             overview = new AchOverviewWidget(api);
             unlocks = new UnlocksWidget(api, settings, saveSettings);
+            recentUnlocks = new RecentUnlocksWidget(api);
         }
 
         public static bool IsPlayniteAchievementsInstalled(IPlayniteAPI api)
@@ -230,6 +233,12 @@ namespace Fluent11Helper
             }
         }
 
+        // Playnite Achievements builds its library data on first request, which takes seconds on big libraries. Null when unknown.
+        internal static bool? IsLibraryDataLoaded(IPlayniteAPI api)
+        {
+            return Reflect.GetMember(Reflect.GetMember(FindPlayniteAchievements(api), "ThemeIntegrationService"), "_hasLoadedLibraryState") as bool?;
+        }
+
         internal static bool TryGetGameProgress(IPlayniteAPI api, Guid gameId, out int unlocked, out int total)
         {
             unlocked = 0;
@@ -278,6 +287,7 @@ namespace Fluent11Helper
             var searchBox = root.FindName("SearchBox") as UIElement;
             PageTools.BindPlayniteSettings(root);
             filterDot = root.FindName("FilterDot") as UIElement;
+            loadingState = root.FindName("LoadingState") as UIElement;
             sortText = root.FindName("SortText") as TextBlock;
             if (root.FindName("AchOverviewWidget") is ContentControl overviewHost)
             {
@@ -322,13 +332,13 @@ namespace Fluent11Helper
                 case "":
                 case "GameSummariesDesc":
                 case "TotalOverall":
-                case "AllAchievementsRarityAsc":
                 case "CollectorScore":
                     break;
                 default:
                     return;
             }
 
+            unlocksStale = true;
             if (updatePending || view == null)
             {
                 return;
@@ -349,9 +359,19 @@ namespace Fluent11Helper
 
             try
             {
+                if (loadingState != null)
+                {
+                    loadingState.Visibility = IsLibraryDataLoaded(api) == false ? Visibility.Visible : Visibility.Collapsed;
+                }
+
                 UpdateGames(Reflect.GetMember(data, "GameSummariesDesc"));
                 overview.Update(data);
-                unlocks.Update(data);
+                if (unlocksStale)
+                {
+                    unlocksStale = false;
+                    unlocks.Update();
+                }
+
                 recentUnlocks.Update(data);
             }
             catch (Exception e)
