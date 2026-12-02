@@ -415,21 +415,15 @@ namespace Fluent11Helper
             var assembly = plugin.GetType().Assembly;
             var settings = Reflect.GetMember(Reflect.GetMember(plugin, "Settings"), "Settings");
             Check(area, "Settings.Settings", "screenshot strip", () => settings != null);
-            Check(area, "CurrentScreenshotGroups/ProviderSettings", "screenshot strip",
-                () => Has(settings, "CurrentScreenshotGroups") && Has(settings, "ProviderSettings"));
-            Check(area, "ScreenshotGroups.CreateGroupsFromFiles", "screenshot strip",
-                () => assembly.GetType("KNARZhelper.ScreenshotsCommon.Models.ScreenshotGroups")?.GetMethod("CreateGroupsFromFiles", Any) != null);
+            Check(area, "CurrentScreenshotGroups/IsViewerControlLoading", "screenshot strip",
+                () => Has(settings, "CurrentScreenshotGroups") && Has(settings, "IsViewerControlLoading"));
             var group = assembly.GetType("KNARZhelper.ScreenshotsCommon.Models.ScreenshotGroup");
+            Check(area, "ScreenshotGroup.BasePath", "screenshot strip: groups of the selected game",
+                () => Has(group, "BasePath"));
             Check(area, "ScreenshotGroup Name/Provider.Name/Screenshots", "screenshot strip and viewer title",
                 () => HasAll(group, "Name", "Screenshots") && Has(PropertyType(group, "Provider"), "Name"));
             Check(area, "Screenshot DisplayThumbnail/IsVideo/DisplayPath/VideoPath", "screenshot strip and viewer",
                 () => HasAll(assembly.GetType("KNARZhelper.ScreenshotsCommon.Models.Screenshot"), "DisplayThumbnail", "IsVideo", "DisplayPath", "VideoPath"));
-            Check(area, "ProviderSettings.SortOrder", "screenshot strip: order of the groups",
-                () => Has(assembly.GetType("ScreenshotUtilities.Models.ProviderSettings"), "SortOrder"));
-            var guardType = api.Addons.Plugins.FirstOrDefault(a => a.GetType().FullName == ScreenshotUtilitiesGuard.PluginTypeName)?.GetType();
-            Check(area, $"{ScreenshotUtilitiesGuard.PluginTypeName}.Timer/_lastSelectedGame", "crash guard",
-                () => guardType?.GetProperty("Timer", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic) != null
-                    && guardType.GetField("_lastSelectedGame", BindingFlags.Instance | BindingFlags.NonPublic) != null);
         }
     }
 }

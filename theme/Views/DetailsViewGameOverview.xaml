@@ -908,6 +908,9 @@
                                                                         </MultiDataTrigger.Conditions>
                                                                         <Setter Property="IsHitTestVisible" Value="False" />
                                                                     </MultiDataTrigger>
+                                                                    <DataTrigger Binding="{Binding IsPlaceholder}" Value="True">
+                                                                        <Setter Property="IsHitTestVisible" Value="False" />
+                                                                    </DataTrigger>
                                                                 </Style.Triggers>
                                                             </Style>
                                                         </Button.Style>

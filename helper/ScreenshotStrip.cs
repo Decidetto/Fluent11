@@ -55,38 +55,75 @@ namespace Fluent11Helper
         public static void OnGameSelected(Game game)
         {
             currentGame = game?.Id ?? Guid.Empty;
-            var trailer = game != null && settings.ShowTrailer ? MediaViewer.TrailerPath(api, game.Id, settings.TrailerMicro) : null;
-
-            var groupsType = settings.ScreenshotStrip
-                ? FindPlugin()?.GetType().Assembly.GetType("KNARZhelper.ScreenshotsCommon.Models.ScreenshotGroups")
-                : null;
-            if (game == null || (groupsType == null && trailer == null))
+            try
             {
-                generation++;
-                Publish(new List<ShotThumb>());
-                return;
-            }
+                var trailer = game != null && settings.ShowTrailer ? MediaViewer.TrailerPath(api, game.Id, settings.TrailerMicro) : null;
+                if (game == null)
+                {
+                    generation++;
+                    Publish(new List<ShotThumb>());
+                    return;
+                }
 
-            var gameId = game.Id;
-            var trailerThumb = trailer != null ? TrailerThumbnails.PathFor(gameId) : null;
-            var basePath = groupsType == null ? null : plugin.GetPluginUserDataPath();
-            Start(() =>
-            {
                 var items = new List<ShotThumb>();
                 if (trailer != null)
                 {
-                    items.Add(TrailerThumb(trailer, trailerThumb));
+                    items.Add(TrailerThumb(trailer, TrailerThumbnails.PathFor(game.Id)));
                 }
 
-                if (groupsType != null)
+                items.AddRange(Shots(out var loading));
+                StartAndPublish(items, loading);
+            }
+            catch (Exception e)
+            {
+                PublishEmpty(e);
+            }
+        }
+
+        // An empty strip, never the previous game's: the generation bump drops loaders still running.
+        private static void PublishEmpty(Exception e)
+        {
+            logger.Error(e, "Fluent 11: failed to build the screenshot strip.");
+            generation++;
+            Publish(new List<ShotThumb>());
+        }
+
+        private static void StartAndPublish(List<ShotThumb> items, bool loading)
+        {
+            Start(() => items);
+            if (loading || !items.Any(a => !a.IsTrailer))
+            {
+                Publish(items);
+            }
+        }
+
+        // The strip follows Screenshot Utilities' display state: placeholders while it loads, else its groups for this game.
+        private static List<ShotThumb> Shots(out bool loading)
+        {
+            loading = false;
+            var addonSettings = settings.ScreenshotStrip && FindPlugin() != null ? AddonSettings() : null;
+            if (addonSettings == null)
+            {
+                return new List<ShotThumb>();
+            }
+
+            loading = true.Equals(Reflect.GetMember(addonSettings, "IsViewerControlLoading"));
+            if (loading)
+            {
+                var count = (int)Math.Ceiling(SystemParameters.VirtualScreenWidth / (MinWidth + Gap));
+                if (settings.ScreenshotLimit > 0)
                 {
-                    var groups = Activator.CreateInstance(groupsType) as IEnumerable;
-                    groupsType.GetMethod("CreateGroupsFromFiles")?.Invoke(groups, new object[] { basePath, gameId, false });
-                    items.AddRange(Flatten(Sorted(groups)));
+                    count = Math.Min(count, settings.ScreenshotLimit);
                 }
 
-                return items;
-            });
+                return Enumerable.Range(0, count).Select(a => new ShotThumb { IsPlaceholder = true }).ToList();
+            }
+
+            var groups = Reflect.GetMember(addonSettings, "CurrentScreenshotGroups") as IEnumerable;
+            var basePath = Reflect.GetMember(groups?.Cast<object>().FirstOrDefault(), "BasePath") as string;
+            return basePath?.IndexOf(currentGame.ToString(), StringComparison.OrdinalIgnoreCase) >= 0
+                ? Flatten(groups)
+                : new List<ShotThumb>();
         }
 
         private static ShotThumb TrailerThumb(string path, string thumb)
@@ -149,20 +186,29 @@ namespace Fluent11Helper
 
         private static void OnAddonSettingsChanged(object sender, PropertyChangedEventArgs e)
         {
-            if (e.PropertyName != "CurrentScreenshotGroups" || !settings.ScreenshotStrip || currentGame == Guid.Empty)
+            if ((e.PropertyName != "CurrentScreenshotGroups" && e.PropertyName != "IsViewerControlLoading")
+                || !settings.ScreenshotStrip || currentGame == Guid.Empty)
             {
                 return;
             }
 
-            var items = Flatten(Reflect.GetMember(sender, "CurrentScreenshotGroups") as IEnumerable);
-            var current = settings.ScreenshotThumbs.Where(a => !a.IsTrailer);
-            if (items.Count == 0 || items.Select(a => a.Path).SequenceEqual(current.Select(a => a.Path), StringComparer.OrdinalIgnoreCase))
+            try
             {
-                return;
-            }
+                var items = Shots(out var loading);
+                var current = settings.ScreenshotThumbs.Where(a => !a.IsTrailer);
+                if (items.Select(a => a.Path).SequenceEqual(current.Select(a => a.Path), StringComparer.OrdinalIgnoreCase))
+                {
+                    return;
+                }
 
-            items.InsertRange(0, settings.ScreenshotThumbs.Where(a => a.IsTrailer));
-            Start(() => items);
+                items.InsertRange(0, settings.ScreenshotThumbs.Where(a => a.IsTrailer));
+                StartAndPublish(items, loading);
+            }
+            catch (Exception ex)
+            {
+                // Runs inside the plugin's setters: a throw would stop its display writes half-way.
+                PublishEmpty(ex);
+            }
         }
 
         private static void Start(Func<List<ShotThumb>> create)
@@ -180,7 +226,7 @@ namespace Fluent11Helper
 
                     var watch = Stopwatch.StartNew();
                     var published = false;
-                    var local = items.Where(a => a.IsTrailer ? a.ThumbPath != null && a.Image == null : !IsWeb(a.Path)).ToList();
+                    var local = items.Where(a => a.IsTrailer ? a.ThumbPath != null && a.Image == null : !a.IsPlaceholder && !IsWeb(a.Path)).ToList();
                     for (var i = 0; i < local.Count; i++)
                     {
                         if (run != generation)
@@ -210,7 +256,7 @@ namespace Fluent11Helper
                         item.Image = LoadVideoFrame(item.Path);
                     }
 
-                    foreach (var item in items.Where(a => IsWeb(a.Path)))
+                    foreach (var item in items.Where(a => !a.IsPlaceholder && IsWeb(a.Path)))
                     {
                         if (run != generation)
                         {
@@ -253,21 +299,6 @@ namespace Fluent11Helper
                 : hasShots
                     ? Application.Current?.TryFindResource("LOC_ScreenshotUtilities_ControlLabel") as string ?? "Screenshots"
                     : hasTrailer ? "Trailer" : string.Empty;
-        }
-
-        private static IEnumerable Sorted(IEnumerable groups)
-        {
-            var providerSettings = Reflect.GetMember(AddonSettings(), "ProviderSettings") as IDictionary;
-            return groups?.Cast<object>()
-                .OrderBy(g =>
-                {
-                    var name = Reflect.GetMember(Reflect.GetMember(g, "Provider"), "Name") as string;
-                    var order = name != null && providerSettings?.Contains(name) == true
-                        ? Reflect.GetMember(providerSettings[name], "SortOrder") : null;
-                    return order is int value ? value : 0;
-                })
-                .ThenBy(g => Reflect.GetMember(g, "Name") as string, StringComparer.CurrentCultureIgnoreCase)
-                .ToList();
         }
 
         private static List<ShotThumb> Flatten(IEnumerable groups)
@@ -773,7 +804,7 @@ namespace Fluent11Helper
                 {
                     if (button.DataContext is ShotThumb thumb && settings.ScreenshotThumbs is IList<ShotThumb> all)
                     {
-                        var items = settings.ScreenshotFullScreen ? all : all.Where(a => a.IsTrailer).ToList();
+                        var items = all.Where(a => settings.ScreenshotFullScreen ? !a.IsPlaceholder : a.IsTrailer).ToList();
                         MediaViewer.Open(button, items, items.IndexOf(thumb), settings.VideoStartMuted);
                     }
                 }
@@ -809,6 +840,7 @@ namespace Fluent11Helper
 
         public bool IsVideo { get; set; }
         public bool IsTrailer { get; set; }
+        public bool IsPlaceholder { get; set; }
         internal string Path { get; set; }
         internal string ThumbPath { get; set; }
         internal string FullPath { get; set; }
