@@ -345,7 +345,6 @@ namespace Fluent11Helper
                 ChipsCollapse.Register(() => settings.Settings.FullDetails);
                 AchievementsPage.RegisterDetailsLink(PlayniteApi);
                 SteamReviews.Register(GetPluginUserDataPath(), () => settings.Settings);
-                ScreenshotUtilitiesGuard.Register(PlayniteApi);
                 ToolTipPlacement.Register();
                 FocusAreas.Register();
                 NotificationClosing.Register();
@@ -437,7 +436,6 @@ namespace Fluent11Helper
                 return;
             }
 
-            ScreenshotUtilitiesGuard.OnGameSelected(args.NewValue?.Count ?? 0);
             ScreenshotStrip.OnGameSelected(args.NewValue?.Count == 1 ? args.NewValue[0] : null);
             SystemRequirements.OnGameSelected(args.NewValue?.Count == 1 ? args.NewValue[0] : null);
             DescriptionCollapse.OnGameSelected();

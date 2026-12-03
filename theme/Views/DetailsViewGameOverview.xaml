@@ -908,6 +908,9 @@
                                                                         </MultiDataTrigger.Conditions>
                                                                         <Setter Property="IsHitTestVisible" Value="False" />
                                                                     </MultiDataTrigger>
+                                                                    <DataTrigger Binding="{Binding IsPlaceholder}" Value="True">
+                                                                        <Setter Property="IsHitTestVisible" Value="False" />
+                                                                    </DataTrigger>
                                                                 </Style.Triggers>
                                                             </Style>
                                                         </Button.Style>
@@ -915,7 +918,7 @@
                                                             <ControlTemplate TargetType="Button">
                                                                 <Grid Width="{DynamicResource Fluent11ShotWidth}" Height="{DynamicResource Fluent11ShotHeight}">
                                                                     <Border CornerRadius="{DynamicResource ControlCornerRadius}" Background="{DynamicResource GridItemBackgroundBrush}">
-                                                                        <Border CornerRadius="{DynamicResource ControlCornerRadius}">
+                                                                        <Border x:Name="ShotImage" CornerRadius="{DynamicResource ControlCornerRadius}">
                                                                             <Border.Background>
                                                                                 <ImageBrush ImageSource="{Binding Image}"
                                                                                             Stretch="UniformToFill" RenderOptions.BitmapScalingMode="Fant" />
@@ -953,6 +956,22 @@
                                                                             <BeginStoryboard>
                                                                                 <Storyboard FillBehavior="Stop">
                                                                                     <DoubleAnimation Storyboard.TargetName="Hover" Storyboard.TargetProperty="Opacity" From="1" To="0" Duration="0:0:0.083" />
+                                                                                </Storyboard>
+                                                                            </BeginStoryboard>
+                                                                        </MultiDataTrigger.ExitActions>
+                                                                    </MultiDataTrigger>
+                                                                    <DataTrigger Binding="{Binding Image}" Value="{x:Null}">
+                                                                        <Setter Property="Opacity" Value="0" TargetName="ShotImage" />
+                                                                    </DataTrigger>
+                                                                    <MultiDataTrigger>
+                                                                        <MultiDataTrigger.Conditions>
+                                                                            <Condition Binding="{Binding Image}" Value="{x:Null}" />
+                                                                            <Condition Binding="{Binding Source={x:Static SystemParameters.ClientAreaAnimation}}" Value="True" />
+                                                                        </MultiDataTrigger.Conditions>
+                                                                        <MultiDataTrigger.ExitActions>
+                                                                            <BeginStoryboard>
+                                                                                <Storyboard FillBehavior="Stop">
+                                                                                    <DoubleAnimation Storyboard.TargetName="ShotImage" Storyboard.TargetProperty="Opacity" From="0" To="1" Duration="0:0:0.2" />
                                                                                 </Storyboard>
                                                                             </BeginStoryboard>
                                                                         </MultiDataTrigger.ExitActions>
