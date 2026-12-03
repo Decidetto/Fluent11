@@ -181,8 +181,8 @@
     </Grid>
 
     <Grid x:Name="Frame" HorizontalAlignment="Center" VerticalAlignment="Center" Background="{DynamicResource VideoBackgroundBrush}">
-        <Image x:Name="Behind" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality" Visibility="Collapsed" />
-        <Image x:Name="Picture" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality" Visibility="Collapsed" />
+        <Image x:Name="Behind" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" Visibility="Collapsed" />
+        <Image x:Name="Picture" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" Visibility="Collapsed" />
         <MediaElement x:Name="Video" LoadedBehavior="Manual" UnloadedBehavior="Manual" IsMuted="True"
                       Stretch="Uniform" ScrubbingEnabled="True" Visibility="Collapsed" />
 

@@ -34,10 +34,9 @@ namespace Fluent11Helper
         private static Guid publishedGame;
         private static readonly List<WeakReference<ScrollViewer>> scrollers = new List<WeakReference<ScrollViewer>>();
 
-        private const double MinWidth = 213;
+        private const double DefaultThumbHeight = 120;
         private const double Gap = 8;
 
-        private const int MaxDecodeWidth = 432;
         private const int CacheSize = 150;
         private static readonly Dictionary<string, LinkedListNode<KeyValuePair<string, BitmapSource>>> cache =
             new Dictionary<string, LinkedListNode<KeyValuePair<string, BitmapSource>>>(StringComparer.OrdinalIgnoreCase);
@@ -106,7 +105,7 @@ namespace Fluent11Helper
 
             if (true.Equals(Reflect.GetMember(addonSettings, "IsViewerControlLoading")))
             {
-                var count = (int)Math.Ceiling(SystemParameters.VirtualScreenWidth / (MinWidth + Gap));
+                var count = (int)Math.Ceiling(SystemParameters.VirtualScreenWidth / (ThumbHeight() * 16 / 9 + Gap));
                 if (settings.ScreenshotLimit > 0)
                 {
                     count = Math.Min(count, settings.ScreenshotLimit);
@@ -180,8 +179,33 @@ namespace Fluent11Helper
             return Reflect.GetMember(Reflect.GetMember(plugin, "Settings"), "Settings");
         }
 
+        // Screenshot Utilities' own thumbnail height setting; its default when the plugin is missing.
+        private static double ThumbHeight()
+        {
+            return FindPlugin() != null && Reflect.GetMember(AddonSettings(), "ThumbnailHeight") is int height && height > 0
+                ? height
+                : DefaultThumbHeight;
+        }
+
+        // Twice the shown height keeps thumbnails sharp up to 200% display scaling.
+        private static int DecodeHeight()
+        {
+            return (int)(2 * ThumbHeight());
+        }
+
         private static void OnAddonSettingsChanged(object sender, PropertyChangedEventArgs e)
         {
+            if (e.PropertyName == "ThumbnailHeight")
+            {
+                var height = ThumbHeight();
+                foreach (var thumb in settings.ScreenshotThumbs)
+                {
+                    thumb.Height = height;
+                }
+
+                return;
+            }
+
             if ((e.PropertyName != "CurrentScreenshotGroups" && e.PropertyName != "IsViewerControlLoading")
                 || !settings.ScreenshotStrip || currentGame == Guid.Empty)
             {
@@ -210,6 +234,7 @@ namespace Fluent11Helper
         private static void Start(Func<List<ShotThumb>> create)
         {
             var run = ++generation;
+            var decode = DecodeHeight();
             Task.Run(() =>
             {
                 try
@@ -227,7 +252,7 @@ namespace Fluent11Helper
                             return;
                         }
 
-                        item.Image = Load(item.ThumbPath ?? item.Path);
+                        item.Image = Load(item.ThumbPath ?? item.Path, decode);
                     }
 
                     foreach (var item in items.Where(a => a.IsTrailer && a.Image == null))
@@ -237,7 +262,7 @@ namespace Fluent11Helper
                             return;
                         }
 
-                        item.Image = LoadVideoFrame(item.Path);
+                        item.Image = LoadVideoFrame(item.Path, decode * 16 / 9);
                     }
 
                     foreach (var item in items.Where(a => !a.IsPlaceholder && IsWeb(a.Path)))
@@ -247,7 +272,7 @@ namespace Fluent11Helper
                             return;
                         }
 
-                        item.Image = Load(item.Path);
+                        item.Image = Load(item.Path, decode);
                     }
                 }
                 catch (Exception e)
@@ -264,6 +289,12 @@ namespace Fluent11Helper
             {
                 publishedGame = currentGame;
                 ResetScroll();
+            }
+
+            var height = ThumbHeight();
+            foreach (var item in items)
+            {
+                item.Height = height;
             }
 
             if (settings.ScreenshotThumbs.Count != 0 || items.Count != 0)
@@ -360,7 +391,7 @@ namespace Fluent11Helper
             return null;
         }
 
-        private static BitmapSource Load(string path)
+        private static BitmapSource Load(string path, int decode)
         {
             var trim = settings.ScreenshotTrimBars;
             var key = CacheKey(path, trim);
@@ -391,14 +422,14 @@ namespace Fluent11Helper
 
                 using (var stream = new MemoryStream(data))
                 {
-                    var width = BitmapFrame.Create(stream, BitmapCreateOptions.DelayCreation, BitmapCacheOption.None).PixelWidth;
+                    var height = BitmapFrame.Create(stream, BitmapCreateOptions.DelayCreation, BitmapCacheOption.None).PixelHeight;
                     stream.Position = 0;
                     var bitmap = new BitmapImage();
                     bitmap.BeginInit();
                     bitmap.CacheOption = BitmapCacheOption.OnLoad;
-                    if (width > MaxDecodeWidth)
+                    if (height > decode)
                     {
-                        bitmap.DecodePixelWidth = MaxDecodeWidth;
+                        bitmap.DecodePixelHeight = decode;
                     }
 
                     bitmap.StreamSource = stream;
@@ -434,7 +465,7 @@ namespace Fluent11Helper
             return "video|" + path;
         }
 
-        private static BitmapSource LoadVideoFrame(string path)
+        private static BitmapSource LoadVideoFrame(string path, int size)
         {
             var key = VideoKey(path);
             var image = Cached(key);
@@ -447,7 +478,7 @@ namespace Fluent11Helper
             {
                 try
                 {
-                    image = ShellThumbnail(path, MaxDecodeWidth);
+                    image = ShellThumbnail(path, size);
                 }
                 catch (Exception e)
                 {
@@ -680,18 +711,6 @@ namespace Fluent11Helper
             {
                 scrollers.Add(new WeakReference<ScrollViewer>(scroller));
             }
-
-            var available = e.NewSize.Width;
-            if (available <= 0)
-            {
-                return;
-            }
-
-            var count = Math.Max(2, Math.Floor((available + Gap) / (MinWidth + Gap)));
-            var width = Math.Floor((available - (count - 1) * Gap) / count);
-            scroller.Resources["Fluent11ShotWidth"] = width;
-            scroller.Resources["Fluent11ShotHeight"] = Math.Round(width * 9 / 16);
-            scroller.ScrollToHorizontalOffset(Snap(scroller, scroller.HorizontalOffset, width + Gap));
         }
 
         private static void OnScrollChanged(object sender, ScrollChangedEventArgs e)
@@ -701,7 +720,6 @@ namespace Fluent11Helper
                 return;
             }
 
-            var step = Step(scroller);
             foreach (var button in strip.Children.OfType<ButtonBase>())
             {
                 switch (button.Tag as string)
@@ -710,25 +728,47 @@ namespace Fluent11Helper
                         button.IsEnabled = scroller.HorizontalOffset > 1;
                         break;
                     case "Fluent11ShotRight":
-                        button.IsEnabled = scroller.HorizontalOffset < LastOffset(scroller, step) - 1;
+                        button.IsEnabled = scroller.HorizontalOffset < scroller.ScrollableWidth - 1;
                         break;
                 }
             }
         }
 
-        private static double Step(ScrollViewer scroller)
+        // Tiles differ in width, so a page ends on a tile edge: right brings the first cut-off tile to the left edge,
+        // left brings the tile cut off on the left as far right as it still fits whole.
+        private static double PageTarget(IList<double> widths, double offset, double viewport, double scrollable, bool forward)
         {
-            return (scroller.Resources["Fluent11ShotWidth"] as double? ?? MinWidth) + Gap;
-        }
+            var edges = new List<double>();
+            var x = 0.0;
+            foreach (var width in widths)
+            {
+                edges.Add(x);
+                x += width + Gap;
+            }
 
-        private static double LastOffset(ScrollViewer scroller, double step)
-        {
-            return Math.Max(0, Math.Floor((scroller.ScrollableWidth + 0.5) / step) * step);
-        }
+            if (forward)
+            {
+                for (var i = 0; i < edges.Count; i++)
+                {
+                    if (edges[i] + widths[i] > offset + viewport + 0.5)
+                    {
+                        // A tile wider than the view is already at the left edge: go on to the next one.
+                        var target = edges[i] > offset + 0.5 ? edges[i] : i + 1 < edges.Count ? edges[i + 1] : scrollable;
+                        return Math.Min(target, scrollable);
+                    }
+                }
 
-        private static double Snap(ScrollViewer scroller, double offset, double step)
-        {
-            return Math.Min(Math.Max(0, Math.Round(offset / step) * step), LastOffset(scroller, step));
+                return scrollable;
+            }
+
+            var left = edges.FindLastIndex(e => e < offset - 0.5);
+            if (left < 0)
+            {
+                return 0;
+            }
+
+            var end = edges[left] + widths[left];
+            return Math.Min(edges.Where(e => e >= end - viewport - 0.5).DefaultIfEmpty(edges[left]).First(), edges[left]);
         }
 
         private const double ScrollAnimationMs = 250;
@@ -817,10 +857,9 @@ namespace Fluent11Helper
                 }
                 else if (button.Parent is Panel strip && strip.Children.OfType<ScrollViewer>().FirstOrDefault() is ScrollViewer scroller)
                 {
-                    var step = Step(scroller);
-                    var page = Math.Max(1, Math.Floor((scroller.ViewportWidth + Gap) / step)) * step;
                     var basis = scrollAnimations.TryGetValue(scroller, out var running) && running.Handler != null ? running.To : scroller.HorizontalOffset;
-                    SmoothScrollTo(scroller, Snap(scroller, basis + (tag == "Fluent11ShotLeft" ? -page : page), step));
+                    var widths = settings.ScreenshotThumbs.Select(a => a.Width).ToList();
+                    SmoothScrollTo(scroller, PageTarget(widths, basis, scroller.ViewportWidth, scroller.ScrollableWidth, tag == "Fluent11ShotRight"));
                 }
             }
             catch (Exception ex)
@@ -842,8 +881,24 @@ namespace Fluent11Helper
             {
                 image = value;
                 PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Image)));
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Width)));
             }
         }
+
+        private double height;
+        public double Height
+        {
+            get => height;
+            set
+            {
+                height = value;
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Height)));
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Width)));
+            }
+        }
+
+        // The image's own shape at the strip's height; 16:9 until it has loaded.
+        public double Width => height * (image?.PixelHeight > 0 ? (double)image.PixelWidth / image.PixelHeight : 16.0 / 9);
 
         public bool IsVideo { get; set; }
         public bool IsTrailer { get; set; }

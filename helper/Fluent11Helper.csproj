@@ -23,4 +23,8 @@
     <Reference Include="UIAutomationProvider" />
   </ItemGroup>
 
+  <ItemGroup>
+    <None Update="extension.yaml;icon.png" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

@@ -709,8 +709,6 @@
                                     </Style>
                                 </StackPanel.Style>
                                 <StackPanel.Resources>
-                                    <sys:Double x:Key="Fluent11ShotWidth">213</sys:Double>
-                                    <sys:Double x:Key="Fluent11ShotHeight">120</sys:Double>
                                     <Style x:Key="ShotArrow" TargetType="Button">
                                         <Setter Property="OverridesDefaultStyle" Value="True" />
                                         <Setter Property="FocusVisualStyle" Value="{x:Null}" />
@@ -916,12 +914,12 @@
                                                         </Button.Style>
                                                         <Button.Template>
                                                             <ControlTemplate TargetType="Button">
-                                                                <Grid Width="{DynamicResource Fluent11ShotWidth}" Height="{DynamicResource Fluent11ShotHeight}">
+                                                                <Grid Width="{Binding Width}" Height="{Binding Height}">
                                                                     <Border CornerRadius="{DynamicResource ControlCornerRadius}" Background="{DynamicResource GridItemBackgroundBrush}">
                                                                         <Border x:Name="ShotImage" CornerRadius="{DynamicResource ControlCornerRadius}">
                                                                             <Border.Background>
                                                                                 <ImageBrush ImageSource="{Binding Image}"
-                                                                                            Stretch="UniformToFill" RenderOptions.BitmapScalingMode="Fant" />
+                                                                                            Stretch="Fill" RenderOptions.BitmapScalingMode="Fant" />
                                                                             </Border.Background>
                                                                         </Border>
                                                                     </Border>

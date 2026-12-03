@@ -129,7 +129,7 @@ namespace Fluent11Helper
             private const double MinWidth = 960;
             private const double MaxWidth = 1600;
             private const double WidthShare = 0.6;
-            private const double Aspect = 16.0 / 9;
+            private const double DefaultAspect = 16.0 / 9;
             private const double SeekStep = 5;
             private const double VolumeStep = 0.1;
             private const double VideoBarWidth = 640;
@@ -421,6 +421,8 @@ namespace Fluent11Helper
                     LoadOriginal();
                 }
 
+                Layout();
+
                 if (item.IsVideo)
                 {
                     frame.SetResourceReference(Panel.BackgroundProperty, "VideoBackgroundBrush");
@@ -602,6 +604,7 @@ namespace Fluent11Helper
                         loadedWidth = image.PixelWidth;
                         originalWidth = original;
                         picture.Source = SameCrop(image, thumb);
+                        Layout();
                     }));
                 });
             }
@@ -644,13 +647,9 @@ namespace Fluent11Helper
                     return 1;
                 }
 
-                var factor = Math.Max(1, (double)thumb.PixelWidth / thumb.PixelHeight / Aspect);
-                if (thumb is CroppedBitmap crop && crop.Source != null && crop.Source.PixelWidth > 0)
-                {
-                    factor *= (double)crop.Source.PixelWidth / thumb.PixelWidth;
-                }
-
-                return factor;
+                return thumb is CroppedBitmap crop && crop.Source != null && crop.Source.PixelWidth > 0
+                    ? (double)crop.Source.PixelWidth / thumb.PixelWidth
+                    : 1;
             }
 
             private int NeededWidth()
@@ -829,10 +828,15 @@ namespace Fluent11Helper
                 return FitAspect(width, Math.Max(0, adorned.ActualHeight - verticalSpace));
             }
 
-            private static Size FitAspect(double width, double height)
+            // The frame takes the shape of what it shows, so nothing is cropped; 16:9 until that shape is known.
+            private Size FitAspect(double width, double height)
             {
-                var frameWidth = Math.Floor(Math.Min(width, height * Aspect));
-                return new Size(frameWidth, Math.Floor(frameWidth / Aspect));
+                var image = picture.Source as BitmapSource ?? Current.Image;
+                var aspect = Current.IsVideo
+                    ? (video.NaturalVideoHeight > 0 ? (double)video.NaturalVideoWidth / video.NaturalVideoHeight : DefaultAspect)
+                    : (image?.PixelHeight > 0 ? (double)image.PixelWidth / image.PixelHeight : DefaultAspect);
+                var frameWidth = Math.Floor(Math.Min(width, height * aspect));
+                return new Size(frameWidth, Math.Floor(frameWidth / aspect));
             }
 
             private void OnAdornedSizeChanged(object sender, SizeChangedEventArgs e)
@@ -899,6 +903,7 @@ namespace Fluent11Helper
                     seek.Maximum = video.NaturalDuration.TimeSpan.TotalSeconds;
                 }
 
+                Layout();
                 UpdatePosition();
             }
 
