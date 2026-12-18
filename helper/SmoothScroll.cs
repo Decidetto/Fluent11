@@ -185,7 +185,8 @@ namespace Fluent11Helper
             }
 
             var lines = SystemParameters.WheelScrollLines;
-            var step = lines > 0 ? (list.CanContentScroll ? lines : lines * 16) : list.ViewportHeight;
+            var byItem = list.CanContentScroll && (!(list.TemplatedParent is ItemsControl items) || VirtualizingPanel.GetScrollUnit(items) != ScrollUnit.Pixel);
+            var step = lines > 0 ? (byItem ? lines : lines * 16) : list.ViewportHeight;
             list.ScrollToVerticalOffset(list.VerticalOffset - e.Delta / (double)WheelDelta * step);
             return true;
         }

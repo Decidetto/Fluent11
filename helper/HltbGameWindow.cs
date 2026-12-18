@@ -2,15 +2,12 @@ using Playnite.SDK;
 using Playnite.SDK.Models;
 using System;
 using System.ComponentModel;
-using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
-using System.Windows.Input;
 using System.Windows.Markup;
-using System.Windows.Shell;
 
 namespace Fluent11Helper
 {
@@ -45,104 +42,10 @@ namespace Fluent11Helper
                     content = XamlReader.Load(stream);
                 }
 
-                var window = api.Dialogs.CreateWindow(new WindowCreationOptions
-                {
-                    ShowCloseButton = true,
-                    ShowMaximizeButton = false,
-                    ShowMinimizeButton = false
-                });
-                window.Title = "Time to Beat";
-                SeamlessWindow.Apply(window);
-                window.Width = 640;
-                window.MinWidth = 640;
-                window.MaxWidth = 640;
-                window.SizeToContent = SizeToContent.Height;
-                window.ResizeMode = ResizeMode.NoResize;
-                window.SourceInitialized += (s, e) =>
-                {
-                    if (WindowChrome.GetWindowChrome(window) is WindowChrome chrome)
-                    {
-                        var fixedChrome = (WindowChrome)chrome.Clone();
-                        fixedChrome.ResizeBorderThickness = new Thickness(0);
-                        WindowChrome.SetWindowChrome(window, fixedChrome);
-                    }
-                };
-                window.Owner = api.Dialogs.GetCurrentAppWindow();
-                window.WindowStartupLocation = WindowStartupLocation.CenterOwner;
-                window.Language = XmlLanguage.GetLanguage(CultureInfo.CurrentCulture.IetfLanguageTag);
-                window.Content = content;
-                CoverFormat.Apply(window);
-                window.DataContext = model;
-
                 var busy = false;
                 var closing = false;
+                var window = FlyoutWindow.Create(api, "Time to Beat", content, model, 640, null, () => busy);
                 window.Closing += (s, e) => closing = true;
-                window.Deactivated += (s, e) => window.Dispatcher.BeginInvoke(new Action(() =>
-                {
-                    if (!busy && !closing && !window.IsActive)
-                    {
-                        window.Close();
-                    }
-                }), System.Windows.Threading.DispatcherPriority.Background);
-                var owner = window.Owner;
-                if (owner != null)
-                {
-                    var swallowUp = false;
-                    MouseButtonEventHandler down = (s, e) =>
-                    {
-                        if (closing)
-                        {
-                            return;
-                        }
-
-                        swallowUp = true;
-                        e.Handled = true;
-                        window.Close();
-                    };
-                    MouseButtonEventHandler up = null;
-                    MouseButtonEventHandler reset = null;
-                    up = (s, e) =>
-                    {
-                        if (!swallowUp)
-                        {
-                            return;
-                        }
-
-                        swallowUp = false;
-                        e.Handled = true;
-                        owner.PreviewMouseUp -= up;
-                        owner.PreviewMouseDown -= reset;
-                    };
-                    reset = (s, e) =>
-                    {
-                        owner.PreviewMouseUp -= up;
-                        owner.PreviewMouseDown -= reset;
-                    };
-                    owner.PreviewMouseDown += down;
-                    owner.PreviewMouseUp += up;
-                    window.Closed += (s, e) =>
-                    {
-                        owner.PreviewMouseDown -= down;
-                        if (swallowUp)
-                        {
-                            owner.PreviewMouseDown += reset;
-                        }
-                        else
-                        {
-                            owner.PreviewMouseUp -= up;
-                        }
-                    };
-                }
-
-                window.PreviewKeyDown += (s, e) =>
-                {
-                    if (e.Key == Key.Escape && !closing)
-                    {
-                        window.Close();
-                        e.Handled = true;
-                    }
-                };
-
                 window.AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler((s, e) =>
                 {
                     var tag = (e.OriginalSource as FrameworkElement)?.Tag as string;

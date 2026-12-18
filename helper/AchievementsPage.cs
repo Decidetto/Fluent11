@@ -5,6 +5,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -78,7 +79,14 @@ namespace Fluent11Helper
                     view = view ?? CreateView();
                     openView = view;
                     CoverFormat.Apply(view);
+                    PrepareCapturesHint();
+                    var previous = games;
                     UpdateData();
+                    if (previous != null && previous == games)
+                    {
+                        gamesView?.Refresh();
+                    }
+
                     return view;
                 }
             };
@@ -101,6 +109,7 @@ namespace Fluent11Helper
             try
             {
                 var path = System.IO.Path.Combine(themeDir, PageFile);
+                Application.Current.Resources["Fluent11CapturesHintConverter"] = new CapturesHintConverter();
                 using (var stream = File.OpenRead(path))
                 {
                     host.Content = XamlReader.Load(stream);
@@ -342,7 +351,7 @@ namespace Fluent11Helper
             {
                 UpdateGames(Reflect.GetMember(data, "GameSummariesDesc"));
                 overview.Update(data);
-                unlocks.Update();
+                unlocks.Update(data);
                 recentUnlocks.Update(data);
             }
             catch (Exception e)
@@ -368,6 +377,12 @@ namespace Fluent11Helper
             }
 
             gameList.ItemsSource = gamesView;
+        }
+
+        private void PrepareCapturesHint()
+        {
+            CapturesHintConverter.Check = (CapturesHintConverter.Service = Reflect.GetMember(FindPlayniteAchievements(api), "CaptureLibraryService"))
+                ?.GetType().GetMethod("GameFolderHasCaptures", new[] { typeof(string) });
         }
 
         private bool FilterGame(object item)
@@ -457,6 +472,34 @@ namespace Fluent11Helper
             { AchSort.Progress, "Progress" },
             { AchSort.Name, "Name" }
         };
+
+        private class CapturesHintConverter : IValueConverter
+        {
+            public static object Service;
+            public static MethodInfo Check;
+
+            public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+            {
+                try
+                {
+                    if (value is string name && Check != null && true.Equals(Check.Invoke(Service, new object[] { name })))
+                    {
+                        return Visibility.Visible;
+                    }
+                }
+                catch (Exception e)
+                {
+                    logger.Warn(e, "Fluent 11: could not check captures of Playnite Achievements.");
+                }
+
+                return Visibility.Collapsed;
+            }
+
+            public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
+            {
+                throw new NotSupportedException();
+            }
+        }
 
         private class GameComparer : IComparer
         {

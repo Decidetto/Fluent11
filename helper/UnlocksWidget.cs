@@ -9,7 +9,9 @@ using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Input;
 using System.Windows.Markup;
+using System.Windows.Media;
 
 namespace Fluent11Helper
 {
@@ -32,6 +34,8 @@ namespace Fluent11Helper
         private TextBlock start;
         private TextBlock end;
         private Dictionary<DateTime, int> counts;
+        private IEnumerable achievements;
+        private PageFlyout flyout;
 
         public UnlocksWidget(IPlayniteAPI api, Func<Fluent11HelperSettings> settings, Action saveSettings)
         {
@@ -55,6 +59,30 @@ namespace Fluent11Helper
                 summary = root.FindName("UnlockSummary") as TextBlock;
                 start = root.FindName("UnlockStart") as TextBlock;
                 end = root.FindName("UnlockEnd") as TextBlock;
+                if (root.FindName("UnlockFlyout") is Popup popup && bars != null)
+                {
+                    flyout = new PageFlyout(popup);
+                    FrameworkElement pressed = null;
+                    bars.PreviewMouseLeftButtonDown += (s, e) => pressed = FindBar(e.OriginalSource as DependencyObject);
+                    bars.MouseLeftButtonUp += (s, e) =>
+                    {
+                        var bar = FindBar(e.OriginalSource as DependencyObject);
+                        if (bar != null && bar == pressed)
+                        {
+                            OpenFlyout(bar);
+                        }
+
+                        pressed = null;
+                    };
+                    root.IsVisibleChanged += (s, e) =>
+                    {
+                        if (!root.IsVisible)
+                        {
+                            flyout.Close();
+                        }
+                    };
+                }
+
                 if (daysTab != null)
                 {
                     if (settings().AchUnlocksByMonth && root.FindName("UnlockMonthsTab") is ToggleButton monthsTab)
@@ -109,13 +137,15 @@ namespace Fluent11Helper
                     null, new[] { typeof(int) }, null);
         }
 
-        public void Update()
+        public void Update(object data)
         {
             if (bars == null)
             {
                 return;
             }
 
+            achievements = Reflect.GetMember(data, "AllAchievementsRarityAsc") as IEnumerable;
+            flyout?.Close();
             try
             {
                 counts = GetUnlockCounts(api);
@@ -131,6 +161,7 @@ namespace Fluent11Helper
 
         private void UnlockRangeChanged()
         {
+            flyout?.Close();
             ShowUnlocks();
             var byMonth = daysTab?.IsChecked == false;
             var options = settings();
@@ -173,7 +204,8 @@ namespace Fluent11Helper
             var max = points.Max(a => a.Value);
             bars.ItemsSource = points.Select(a => new UnlockBar(
                 max > 0 && a.Value > 0 ? Math.Max(MinBarFraction, (double)a.Value / max) : 0,
-                (days ? a.Key.ToString("M", culture) : a.Key.ToString("Y", culture)) + " · " + Achievements(a.Value))).ToList();
+                (days ? a.Key.ToString("M", culture) : a.Key.ToString("Y", culture)) + " · " + Achievements(a.Value),
+                a.Key, days ? a.Key.AddDays(1) : a.Key.AddMonths(1), days, a.Value > 0 && achievements != null)).ToList();
 
             var total = points.Sum(a => a.Value);
             if (summary != null)
@@ -193,6 +225,78 @@ namespace Fluent11Helper
             }
         }
 
+        private static FrameworkElement FindBar(DependencyObject element)
+        {
+            for (var current = element; current != null; current = current is Visual ? VisualTreeHelper.GetParent(current) : null)
+            {
+                if (current is FrameworkElement bar && bar.Tag as string == "UnlockBar")
+                {
+                    return bar;
+                }
+            }
+
+            return null;
+        }
+
+        private void OpenFlyout(FrameworkElement column)
+        {
+            if (flyout == null)
+            {
+                return;
+            }
+
+            if (!(column.DataContext is UnlockBar bar) || !bar.Clickable || flyout.IsOpenAt(column))
+            {
+                return;
+            }
+
+            var culture = CultureInfo.GetCultureInfo("en-US");
+            var unlocked = new List<KeyValuePair<DateTime, object>>();
+            try
+            {
+                foreach (var achievement in achievements)
+                {
+                    if (!(Reflect.GetMember(achievement, "Unlocked") is bool isUnlocked && isUnlocked))
+                    {
+                        continue;
+                    }
+
+                    if (UnlockTime(achievement) is DateTime time && time >= bar.Start && time < bar.End)
+                    {
+                        unlocked.Add(new KeyValuePair<DateTime, object>(time, achievement));
+                    }
+                }
+            }
+            catch (Exception e)
+            {
+                logger.Error(e, "Fluent 11: failed to list unlocks of a day or month.");
+                return;
+            }
+
+            if (unlocked.Count == 0)
+            {
+                return;
+            }
+
+            var rows = unlocked.OrderByDescending(a => a.Key)
+                .Select(a => UnlockRow.From(a.Value, bar.IsDay
+                    ? a.Key.ToString("t", CultureInfo.CurrentCulture)
+                    : a.Key.ToString("MMM d", culture) + ", " + a.Key.ToString("t", CultureInfo.CurrentCulture)))
+                .ToList();
+            var title = (bar.IsDay ? bar.Start.ToString("M", culture) : bar.Start.ToString("Y", culture)) + " · " + Achievements(rows.Count);
+            flyout.Open(column, new UnlockFlyoutContent(title, rows));
+        }
+
+        private static DateTime? UnlockTime(object item)
+        {
+            if (Reflect.GetMember(item, "UnlockTimeLocal") is DateTime local)
+            {
+                return local;
+            }
+
+            return Reflect.GetMember(item, "UnlockTimeUtc") is DateTime utc ? utc.ToLocalTime() : (DateTime?)null;
+        }
+
         private static string Achievements(int count)
         {
             return count.ToString("N0", CultureInfo.CurrentCulture) + (count == 1 ? " achievement" : " achievements");
@@ -200,13 +304,21 @@ namespace Fluent11Helper
 
         public sealed class UnlockBar
         {
-            public UnlockBar(double fraction, string tip)
+            public UnlockBar(double fraction, string tip, DateTime start, DateTime end, bool isDay, bool clickable)
             {
                 Filled = new GridLength(fraction, GridUnitType.Star);
                 Empty = new GridLength(1 - fraction, GridUnitType.Star);
                 Tip = tip;
+                Start = start;
+                End = end;
+                IsDay = isDay;
+                Clickable = clickable;
             }
 
+            public DateTime Start { get; }
+            public DateTime End { get; }
+            public bool IsDay { get; }
+            public bool Clickable { get; }
             public GridLength Filled { get; }
             public GridLength Empty { get; }
             public string Tip { get; }

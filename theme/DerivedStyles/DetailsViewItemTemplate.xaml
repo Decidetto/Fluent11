@@ -12,9 +12,9 @@
                             d:DataContext="{x:Static DesignMainViewModel.DesignSelectedGameIntance}">
                         <DockPanel>
                             <Grid DockPanel.Dock="Left" Margin="0,0,10,0" VerticalAlignment="Center"
+                                  Width="{Settings DetailsViewListIconSize}" Height="{Settings DetailsViewListIconSize}"
                                   Visibility="{Binding Visibility, ElementName=PART_ImageIcon}">
-                                <Image Name="PART_ImageIcon" Opacity="0"
-                                       Height="{Settings DetailsViewListIconSize}" />
+                                <Image Name="PART_ImageIcon" Opacity="0" Stretch="Uniform" />
                                 <Border CornerRadius="{DynamicResource ControlCornerRadius}">
                                     <Border.Background>
                                         <ImageBrush ImageSource="{Binding Source, ElementName=PART_ImageIcon}" Stretch="Uniform"

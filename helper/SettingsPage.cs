@@ -190,7 +190,7 @@ namespace Fluent11Helper
 
         private static string SavedState()
         {
-            return Serialization.ToJson(model.Settings) + "|" + model.Settings.ShowHltbEntry;
+            return Serialization.ToJson(model.Settings) + "|" + model.Settings.ShowHltbEntry + "|" + model.Settings.ShowActivityEntry;
         }
 
         private static void SaveIfChanged()

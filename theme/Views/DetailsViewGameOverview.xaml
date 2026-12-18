@@ -1358,7 +1358,7 @@
                                                     </StackPanel.Style>
                                                     <TextBlock Text="Recently unlocked" Margin="0,16,0,8" Style="{DynamicResource BaseTextBlockStyle}"
                                                                FontSize="{DynamicResource FontSizeSmall}" Foreground="{DynamicResource TextBrushDarker}" />
-                                                    <WrapPanel Orientation="Horizontal" Height="40" ClipToBounds="True">
+                                                    <WrapPanel Orientation="Horizontal" Height="40" ClipToBounds="True" Margin="0,0,-8,0">
                                                         <Border Width="40" Height="40" Margin="0,0,8,0"
                                                                 ToolTip="{PluginSettings Plugin=PlayniteAchievements, Path=AchievementsNewestFirst[0].DisplayName, Mode=OneWay}">
                                                             <Border.Style>

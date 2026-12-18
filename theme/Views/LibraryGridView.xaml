@@ -247,19 +247,6 @@
                                     <DataTrigger Binding="{PluginSettings Plugin=Fluent11Helper, Path=GridOverlayFull, FallbackValue=False}" Value="True">
                                         <Setter Property="Visibility" Value="Collapsed" />
                                     </DataTrigger>
-                                    <MultiDataTrigger>
-                                        <MultiDataTrigger.Conditions>
-                                            <Condition Binding="{Binding IsVisible, RelativeSource={RelativeSource Self}}" Value="True" />
-                                            <Condition Binding="{Binding Source={x:Static SystemParameters.ClientAreaAnimation}}" Value="True" />
-                                        </MultiDataTrigger.Conditions>
-                                        <MultiDataTrigger.EnterActions>
-                                            <BeginStoryboard>
-                                                <Storyboard>
-                                                    <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0" To="1" Duration="0:0:0.15" />
-                                                </Storyboard>
-                                            </BeginStoryboard>
-                                        </MultiDataTrigger.EnterActions>
-                                    </MultiDataTrigger>
                                 </Style.Triggers>
                             </Style>
                         </Border.Style>
@@ -404,8 +391,10 @@
                                 </Style>
                             </Border.Style>
                         </Border>
-                        <Border x:Name="OverlayShadow" Style="{DynamicResource PopupShadow}" Visibility="Collapsed" />
-                        <Border x:Name="OverlayCard" Style="{DynamicResource PopupBorder}" Visibility="Collapsed" />
+                        <Border x:Name="OverlayShadow" Style="{DynamicResource PopupShadow}" Margin="9,5,9,13" UseLayoutRounding="True"
+                                Visibility="Collapsed" />
+                        <Border x:Name="OverlayCard" Style="{DynamicResource PopupBorder}" BorderBrush="{DynamicResource OverlayBorderBrush}"
+                                UseLayoutRounding="True" Visibility="Collapsed" />
                         <Border x:Name="OverlayFullCard" Background="{DynamicResource LayerBrush}" CornerRadius="7,0,0,0" Visibility="Collapsed" />
                         <GridViewGameOverview x:Name="PART_ControlGameView" />
                         <Button x:Name="OverlayClose" Tag="Fluent11CloseOverlay" Visibility="Collapsed" Content="&#xE8BB;"

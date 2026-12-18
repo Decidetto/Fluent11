@@ -223,9 +223,17 @@
                                                 </TextBlock.Style>
                                             </TextBlock>
                                         </StackPanel>
-                                        <TextBlock Style="{StaticResource AchCaption}">
-                                            <Run Text="{Binding UnlockedCount, Mode=OneWay}" /><Run Text=" / " /><Run Text="{Binding AchievementCount, Mode=OneWay}" /><Run Text=" achievements" />
-                                        </TextBlock>
+                                        <DockPanel>
+                                            <TextBlock DockPanel.Dock="Left" Style="{StaticResource AchCaption}">
+                                                <Run Text="{Binding UnlockedCount, Mode=OneWay}" /><Run Text=" / " /><Run Text="{Binding AchievementCount, Mode=OneWay}" /><Run Text=" achievements" />
+                                            </TextBlock>
+                                            <StackPanel Orientation="Horizontal" ToolTip="Captures"
+                                                        Visibility="{Binding Name, Converter={StaticResource Fluent11CapturesHintConverter}}">
+                                                <TextBlock Text=" · " Style="{StaticResource AchCaption}" />
+                                                <TextBlock Text="&#xE8B9;" FontFamily="{DynamicResource FluentIconFont}" FontSize="12" Foreground="{DynamicResource TextBrushDarker}"
+                                                           VerticalAlignment="Center" Margin="0,1,0,0" />
+                                            </StackPanel>
+                                        </DockPanel>
                                     </StackPanel>
                                     <DockPanel Grid.Column="2" VerticalAlignment="Center" Margin="0,0,16,0">
                                         <TextBlock DockPanel.Dock="Right" Width="40" TextAlignment="Right" Style="{StaticResource AchCaption}"

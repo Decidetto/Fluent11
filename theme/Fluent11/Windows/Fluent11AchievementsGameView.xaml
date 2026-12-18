@@ -393,20 +393,37 @@
                                                        ToolTip="Hidden achievement"
                                                        Visibility="{Binding Hidden, Converter={StaticResource BooleanToVisibilityConverter}}" />
                                         </StackPanel>
-                                        <TextBlock TextTrimming="CharacterEllipsis">
-                                            <TextBlock.Style>
-                                                <Style TargetType="TextBlock" BasedOn="{StaticResource AchCaption}">
-                                                    <Setter Property="Text" Value="{Binding Description}" />
-                                                    <Setter Property="ToolTip" Value="{Binding Description}" />
-                                                    <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding IsDescriptionHidden}" Value="True">
-                                                            <Setter Property="Text" Value="{Binding DescriptionResolved}" />
-                                                            <Setter Property="ToolTip" Value="{x:Null}" />
-                                                        </DataTrigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </TextBlock.Style>
-                                        </TextBlock>
+                                        <DockPanel>
+                                            <TextBlock DockPanel.Dock="Left" TextTrimming="CharacterEllipsis">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock" BasedOn="{StaticResource AchCaption}">
+                                                        <Setter Property="Text" Value="{Binding Description}" />
+                                                        <Setter Property="ToolTip" Value="{Binding Description}" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsDescriptionHidden}" Value="True">
+                                                                <Setter Property="Text" Value="{Binding DescriptionResolved}" />
+                                                                <Setter Property="ToolTip" Value="{x:Null}" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                            <StackPanel Orientation="Horizontal" ToolTip="Captures">
+                                                <StackPanel.Style>
+                                                    <Style TargetType="StackPanel">
+                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding HasCaptures}" Value="True">
+                                                                <Setter Property="Visibility" Value="Visible" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </StackPanel.Style>
+                                                <TextBlock Text=" · " Style="{StaticResource AchCaption}" />
+                                                <TextBlock Text="&#xE8B9;" FontFamily="{DynamicResource FluentIconFont}" FontSize="12" Foreground="{DynamicResource TextBrushDarker}"
+                                                           VerticalAlignment="Center" Margin="0,1,0,0" />
+                                            </StackPanel>
+                                        </DockPanel>
                                     </StackPanel>
                                     <TextBlock Grid.Column="2" VerticalAlignment="Center" TextAlignment="Right" Style="{StaticResource AchCaption}"
                                                Text="{Binding UnlockTimeLocal, StringFormat='{}{0:d}', TargetNullValue=''}"

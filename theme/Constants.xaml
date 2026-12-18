@@ -72,6 +72,7 @@
     <Color x:Key="ControlStrongStrokeColor">#8A8A8A</Color>
     <Color x:Key="ProgressTrackColor">#17000000</Color>
     <Color x:Key="PopupBorderColor">#E0E0E0</Color>
+    <Color x:Key="OverlayBorderColor">#979797</Color>
     <Color x:Key="PopupAcrylicBorderColor">#B8EAEAEA</Color>
     <Color x:Key="PanelSeparatorColor">#E5E5E5</Color>
     <Color x:Key="WindowPanelSeparatorColor">#E5E5E5</Color>

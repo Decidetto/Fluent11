@@ -266,6 +266,13 @@ namespace Fluent11Helper
                     () => HasAll(PropertyType(rootType, "TotalOverall"), "Unlocked", "Total"));
                 Check(area, "achievement Unlocked/RaritySortValue", "achievements page: rarest unlocks",
                     () => HasAll(ElementType(PropertyType(rootType, "AllAchievementsRarityAsc")), "Unlocked", "RaritySortValue"));
+                Check(area, "achievement UnlockTimeLocal (or UnlockTimeUtc), DisplayName/Description/Game/Icon/Rarity, RarityText (or Percent)", "achievements page: click a bar of Unlocks for its achievements",
+                    () => ElementType(PropertyType(rootType, "AllAchievementsRarityAsc")) is Type achievement
+                        && (Has(achievement, "UnlockTimeLocal") || Has(achievement, "UnlockTimeUtc"))
+                        && (Has(achievement, "RarityText") || Has(achievement, "Percent"))
+                        && HasAll(achievement, "DisplayName", "Description", "Game", "Icon", "Rarity"));
+                Check(area, "achievement RarityText", "achievements page: rarity percent as set in Playnite Achievements",
+                    () => Has(ElementType(PropertyType(rootType, "AllAchievementsRarityAsc")), "RarityText"));
             }
 
             var topItem = plugin.GetTopPanelItems()?.FirstOrDefault();
@@ -283,6 +290,15 @@ namespace Fluent11Helper
             Check(area, "PlayniteAchievementsPlugin.Instance/OpenManageAchievementsView", "achievements window: edit achievements",
                 () => pluginType?.GetProperty("Instance", BindingFlags.Public | BindingFlags.Static) != null && pluginType.GetMethod("OpenManageAchievementsView") != null);
             Check(area, "type ViewAchievementsControl", "achievements window restyle", () => FindType("PlayniteAchievements", "ViewAchievementsControl") != null);
+            Check(area, "PlayniteAchievementsPlugin.OpenCapturesViewer/OpenCapturesViewerForGame/CaptureLibraryService.GameHasCaptures", "captures in the achievements window",
+                () => pluginType is Type type
+                    && type.GetMethods().Any(a => a.Name == "OpenCapturesViewer" && a.GetParameters().Length == 1)
+                    && pluginType.GetMethod("OpenCapturesViewerForGame", new[] { typeof(string) }) != null
+                    && pluginType.GetProperty("CaptureLibraryService", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance)?.PropertyType.GetMethod("GameHasCaptures", new[] { typeof(string) }) != null);
+            Check(area, "AchievementDisplayItem.HasCaptures, GameAchievementSummary.Name, GameFolderHasCaptures", "captures hint on achievements page and window",
+                () => Has(FindType("PlayniteAchievements", "AchievementDisplayItem"), "HasCaptures")
+                    && Has(FindType("PlayniteAchievements", "GameAchievementSummary"), "Name")
+                    && pluginType?.GetProperty("CaptureLibraryService", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance)?.PropertyType.GetMethod("GameFolderHasCaptures", new[] { typeof(string) }) != null);
             Check(area, "RefreshProgressControl and its view model members", "refresh progress window restyle",
                 () => FindType("PlayniteAchievements", AchievementsRefreshDialog.ControlName) != null
                     && AchievementsRefreshDialog.ModelMembers.All(a => Has(FindType("PlayniteAchievements", "RefreshProgressViewModel"), a)));
@@ -399,8 +415,16 @@ namespace Fluent11Helper
             Check("GameActivity", "sidebar button with icon E97F", "GameActivity icon in sidebar and top bar",
                 () => plugin.GetSidebarItems()?.Any(a => a?.Icon is TextBlock icon
                     && (icon.Text == AddonIcons.GameActivityGlyph || icon.Text == AddonIcons.GameActivityFluentGlyph)) == true);
-            Check("GameActivity", "menu texts LOCGameActivity / LOCGameActivityViewGameActivity", "GameActivity icons in the game menu",
+            Check("GameActivity", "menu texts LOCGameActivity / LOCGameActivityViewGameActivity", "GameActivity icons in the game menu, activity window replacing View game activity",
                 () => new[] { "LOCGameActivity", "LOCGameActivityViewGameActivity" }.All(a => Application.Current?.TryFindResource(a) is string));
+            Check("GameActivity", "PluginSettingsViewModel/SidebarItem", "sidebar entry setting", () => Has(plugin, "PluginSettingsViewModel") && Has(plugin, "SidebarItem"));
+            Check("GameActivity", "Settings.EnableIntegrationButtonSide", "sidebar entry setting",
+                () => Has(PropertyType(Reflect.GetMember(plugin, "PluginSettingsViewModel")?.GetType(), "Settings"), "EnableIntegrationButtonSide"));
+            Check("GameActivity", "Settings.HideHiddenGames", "hidden games on the activity page",
+                () => Has(PropertyType(Reflect.GetMember(plugin, "PluginSettingsViewModel")?.GetType(), "Settings"), "HideHiddenGames"));
+            Check("GameActivity", "Settings.IgnoreSession/IgnoreSessionTime", "short sessions on the activity page and window",
+                () => HasAll(PropertyType(Reflect.GetMember(plugin, "PluginSettingsViewModel")?.GetType(), "Settings"), "IgnoreSession", "IgnoreSessionTime"));
+            Check("GameActivity", "session files (Id, Items.DateSession/ElapsedSeconds)", "activity page", () => ActivityData.FormatReadable(ActivityData.FindFolder(api)));
         }
 
         private static void CheckScreenshotUtilities(IPlayniteAPI api)

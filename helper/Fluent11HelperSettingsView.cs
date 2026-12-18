@@ -149,6 +149,13 @@ namespace Fluent11Helper
                 Needs(Row("geo:FluentHourglassGeometry", "Time to Beat window", "Replaces View HowLongToBeat data of a game and restyles the search window", "Settings.ReplaceHltbWindow"),
                     HowLongToBeat));
 
+            Group(panel, "Activity",
+                Needs(Choice("\uEB05", "Activity page", "Fluent 11's own page for play sessions and hardware values, GameActivity's or both. Needs GameActivity",
+                    "Settings.ActivityIndex", "Linked to the GameActivity sidebar option",
+                    "Fluent 11", "Both", "GameActivity only"), GameActivity),
+                Needs(Row("\uEB05", "Activity window", "View game activity of a game opens Fluent 11's own window", "Settings.ReplaceActivityWindow"),
+                    GameActivity));
+
             Group(panel, "Lists",
                 Choice("\uE8FD", "List images", "Covers or game icons in the lists of these pages", "Settings.ListImagesIndex", null,
                     "Covers", "Icons"));
@@ -164,9 +171,9 @@ namespace Fluent11Helper
                     "Whatever aspect ratio is set in Playnite, so it can stay at 1:1, e.g. for a fullscreen theme. " +
                     "Own covers via right-click > Fluent 11 > Choose desktop cover",
                     "Off", "Grid view", "Grid view and game details"),
-                Choice("\uE799", "Poster format", "Aspect ratio of poster covers", "Settings.PosterFormatIndex",
+                Dependent(Choice(null, "Poster format", "Aspect ratio of poster covers", "Settings.PosterFormatIndex",
                     "Recommended size 600 × 800 px for 3:4, 600 × 900 px for 2:3 (like the Steam library). Covers in another format are cropped to fit",
-                    "3:4", "2:3"),
+                    "3:4", "2:3"), "Settings.PosterTiles"),
                 Row("\uEABC", "Acrylic menus", "Blurred background behind menus, like in Windows 11", "Settings.AcrylicMenus",
                     "Windows' own acrylic material behind right-click menus, submenus and dropdowns. Applies to menus opened after switching"));
             Group(panel, "Scrolling",
@@ -421,6 +428,7 @@ namespace Fluent11Helper
         private const string PlayniteAchievements = "PlayniteAchievements";
         private const string HowLongToBeat = "HowLongToBeat";
         private const string ExtraMetadataLoader = "ExtraMetadataLoader";
+        private const string GameActivity = "GameActivity";
 
         private static FrameworkElement Needs(FrameworkElement row, string addonAssembly)
         {

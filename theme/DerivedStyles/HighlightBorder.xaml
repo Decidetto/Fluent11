@@ -36,6 +36,47 @@
         <Setter Property="TextTrimming" Value="CharacterEllipsis" />
     </Style>
 
+    <Style x:Key="Fluent11AchRarityFrame" TargetType="Border">
+        <Setter Property="BorderBrush" Value="{DynamicResource PlayAch.Brush.Rarity.Common}" />
+        <Setter Property="BorderThickness" Value="2" />
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="Padding" Value="2" />
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding Rarity}" Value="Uncommon">
+                <Setter Property="BorderBrush" Value="{DynamicResource PlayAch.Brush.Rarity.Uncommon}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Rarity}" Value="Rare">
+                <Setter Property="BorderBrush" Value="{DynamicResource PlayAch.Brush.Rarity.Rare}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Rarity}" Value="UltraRare">
+                <Setter Property="BorderBrush" Value="{DynamicResource PlayAch.Brush.Rarity.UltraRare}" />
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+    <Style x:Key="Fluent11AchRarityText" TargetType="TextBlock" BasedOn="{StaticResource Fluent11CardCaption}">
+        <Setter Property="Foreground" Value="{DynamicResource PlayAch.Brush.Rarity.Common}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Text">
+            <Setter.Value>
+                <PriorityBinding>
+                    <Binding Path="RarityText" />
+                    <Binding Path="Percent" StringFormat="{}{0:0.#} %" />
+                </PriorityBinding>
+            </Setter.Value>
+        </Setter>
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding Rarity}" Value="Uncommon">
+                <Setter Property="Foreground" Value="{DynamicResource PlayAch.Brush.Rarity.Uncommon}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Rarity}" Value="Rare">
+                <Setter Property="Foreground" Value="{DynamicResource PlayAch.Brush.Rarity.Rare}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Rarity}" Value="UltraRare">
+                <Setter Property="Foreground" Value="{DynamicResource PlayAch.Brush.Rarity.UltraRare}" />
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+
     <DataTemplate x:Key="Fluent11CardBarTemplate">
         <Grid Height="26">
             <Grid.ColumnDefinitions>

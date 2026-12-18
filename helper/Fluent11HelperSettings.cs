@@ -223,9 +223,19 @@ namespace Fluent11Helper
         private bool showHltbPage = true;
         public bool ShowHltbPage { get => showHltbPage; set => SetValue(ref showHltbPage, value); }
 
+        private bool showActivityPage = true;
+        public bool ShowActivityPage { get => showActivityPage; set => SetValue(ref showActivityPage, value); }
+
+        private bool replaceActivityWindow = true;
+        public bool ReplaceActivityWindow { get => replaceActivityWindow; set => SetValue(ref replaceActivityWindow, value); }
+
         private bool showHltbEntry = true;
         [DontSerialize]
         public bool ShowHltbEntry { get => showHltbEntry; set => SetValue(ref showHltbEntry, value); }
+
+        private bool showActivityEntry = true;
+        [DontSerialize]
+        public bool ShowActivityEntry { get => showActivityEntry; set => SetValue(ref showActivityEntry, value); }
 
         public HltbSort HltbSort { get; set; } = HltbSort.Remaining;
         public bool HltbSortDescending { get; set; } = false;
@@ -243,6 +253,10 @@ namespace Fluent11Helper
         public bool AchShowDuplicates { get; set; } = false;
         public bool AchUnlocksByMonth { get; set; } = false;
         public bool StatsSourcesByPlaytime { get; set; } = false;
+
+        public int ActivityRange { get; set; } = 1;
+        public List<string> ActivityExcludedSources { get; set; } = new List<string>();
+        public int ActivityMetric { get; set; } = 0;
 
         private bool showStatisticsPage = true;
         public bool ShowStatisticsPage { get => showStatisticsPage; set => SetValue(ref showStatisticsPage, value); }
@@ -329,6 +343,13 @@ namespace Fluent11Helper
         }
 
         [DontSerialize]
+        public int ActivityIndex
+        {
+            get => !ShowActivityPage ? 2 : ShowActivityEntry ? 1 : 0;
+            set { ShowActivityPage = value != 2; ShowActivityEntry = value != 0; OnPropertyChanged(); }
+        }
+
+        [DontSerialize]
         public int ListImagesIndex { get => ListUseIcons ? 1 : 0; set { ListUseIcons = value == 1; OnPropertyChanged(); } }
 
         [DontSerialize]
@@ -344,6 +365,7 @@ namespace Fluent11Helper
         public void NotifyChoices()
         {
             OnPropertyChanged(nameof(TimeToBeatIndex));
+            OnPropertyChanged(nameof(ActivityIndex));
         }
     }
 
@@ -375,7 +397,7 @@ namespace Fluent11Helper
 
         private static string RestartKey(Fluent11HelperSettings s)
         {
-            return $"{s.GridDetailsOverlay}|{s.ShowStatisticsPage}|{s.ShowAchievementsPage}|{s.ShowHltbPage}";
+            return $"{s.GridDetailsOverlay}|{s.ShowStatisticsPage}|{s.ShowAchievementsPage}|{s.ShowHltbPage}|{s.ShowActivityPage}";
         }
 
         public const string RestartFlag = "IsRestartRequired";
@@ -403,11 +425,14 @@ namespace Fluent11Helper
         }
 
         private bool? hltbEntryAtBegin;
+        private bool? activityEntryAtBegin;
 
         public void BeginEdit()
         {
-            hltbEntryAtBegin = HltbSidebarEntry.Get(plugin.PlayniteApi);
+            hltbEntryAtBegin = AddonSidebarEntry.Get(HltbData.FindPlugin(plugin.PlayniteApi));
             Settings.ShowHltbEntry = hltbEntryAtBegin ?? true;
+            activityEntryAtBegin = AddonSidebarEntry.Get(ActivityData.FindPlugin(plugin.PlayniteApi));
+            Settings.ShowActivityEntry = activityEntryAtBegin ?? true;
             Settings.NotifyChoices();
             editingClone = Serialization.GetClone(Settings);
         }
@@ -421,6 +446,7 @@ namespace Fluent11Helper
             editingClone.VersionMismatch = Settings.VersionMismatch;
             editingClone.SettingsPageOpen = Settings.SettingsPageOpen;
             editingClone.ShowHltbEntry = hltbEntryAtBegin ?? true;
+            editingClone.ShowActivityEntry = activityEntryAtBegin ?? true;
             Settings = editingClone;
             DescriptionCollapse.RefreshAll();
             ChipsCollapse.RefreshAll();
@@ -446,8 +472,14 @@ namespace Fluent11Helper
 
             if (hltbEntryAtBegin.HasValue && hltbEntryAtBegin.Value != Settings.ShowHltbEntry)
             {
-                HltbSidebarEntry.Set(plugin.PlayniteApi, Settings.ShowHltbEntry);
+                AddonSidebarEntry.Set(HltbData.FindPlugin(plugin.PlayniteApi), Settings.ShowHltbEntry);
                 hltbEntryAtBegin = Settings.ShowHltbEntry;
+            }
+
+            if (activityEntryAtBegin.HasValue && activityEntryAtBegin.Value != Settings.ShowActivityEntry)
+            {
+                AddonSidebarEntry.Set(ActivityData.FindPlugin(plugin.PlayniteApi), Settings.ShowActivityEntry);
+                activityEntryAtBegin = Settings.ShowActivityEntry;
             }
 
             plugin.ApplyCurrentScheme();

@@ -103,6 +103,11 @@ namespace Fluent11Helper
             {
                 yield return new HltbPage(PlayniteApi, themeDir, () => settings.Settings, () => SavePluginSettings(settings.Settings)).CreateSidebarItem();
             }
+
+            if (active && settings.Settings.ShowActivityPage && ActivityData.IsInstalled(PlayniteApi))
+            {
+                yield return new ActivityPage(PlayniteApi, themeDir, () => settings.Settings, () => SavePluginSettings(settings.Settings)).CreateSidebarItem();
+            }
         }
 
         public override IEnumerable<GameMenuItem> GetGameMenuItems(GetGameMenuItemsArgs args)
@@ -129,6 +134,7 @@ namespace Fluent11Helper
                 };
             }
 
+            menuGameId = args.Games.Count == 1 ? args.Games[0].Id : Guid.Empty;
             if (settings.Settings.PosterTiles)
             {
                 if (args.Games.Count == 1)
@@ -210,6 +216,8 @@ namespace Fluent11Helper
 
         private const string SlideInTag = "Fluent11SlideIn";
 
+        private Guid menuGameId;
+
         private void OnMenuOpened(object sender, RoutedEventArgs e)
         {
             if (sender is ItemsControl opened)
@@ -253,16 +261,31 @@ namespace Fluent11Helper
                 }
             }
 
-            if (!settings.Settings.ReplaceHltbWindow)
+            if (!(sender is ItemsControl menu))
             {
                 return;
             }
 
-            var label = ResourceProvider.GetString("LOCHowLongToBeatPluginView");
-            if (sender is ItemsControl menu && !string.IsNullOrEmpty(label))
+            var hltbLabel = settings.Settings.ReplaceHltbWindow ? ResourceProvider.GetString("LOCHowLongToBeatPluginView") : null;
+            if (!string.IsNullOrEmpty(hltbLabel))
             {
-                HideMenuEntry(menu, label);
+                HideMenuEntry(menu, hltbLabel);
             }
+
+            if (!settings.Settings.ReplaceActivityWindow || !(menu is ContextMenu))
+            {
+                return;
+            }
+
+            menu.Dispatcher.BeginInvoke(new Action(() =>
+            {
+                var gameId = menuGameId;
+                menuGameId = Guid.Empty;
+                if (gameId != Guid.Empty)
+                {
+                    RedirectActivityEntries(menu, gameId);
+                }
+            }), DispatcherPriority.Normal);
         }
 
         private static FrameworkElement FindAncestor(DependencyObject element, string typeName)
@@ -272,6 +295,60 @@ namespace Fluent11Helper
                 if (current.GetType().Name == typeName)
                 {
                     return current as FrameworkElement;
+                }
+            }
+
+            return null;
+        }
+
+        private void RedirectActivityEntries(ItemsControl menu, Guid gameId)
+        {
+            var label = ResourceProvider.GetString("LOCGameActivityViewGameActivity");
+            var section = ResourceProvider.GetString("LOCGameActivity");
+            var entry = string.IsNullOrEmpty(label) ? null : FindMenuEntry(menu, label);
+            if (!(entry?.Parent is ItemsControl parent))
+            {
+                return;
+            }
+
+            var replacement = new MenuItem
+            {
+                Header = "Activity",
+                Command = new RelayCommand(() => ActivityGameWindow.Show(PlayniteApi, themeDir, gameId, () => settings.Settings, () => SavePluginSettings(settings.Settings)))
+            };
+            var sectionItem = string.IsNullOrEmpty(section) ? null : menu.Items.OfType<MenuItem>().FirstOrDefault(a => a.Header as string == section && a.Items.Count > 0);
+            if (sectionItem != null && sectionItem != parent)
+            {
+                parent.Items.Remove(entry);
+                sectionItem.Items.Insert(0, replacement);
+                return;
+            }
+
+            var icon = entry.Icon;
+            entry.Icon = null;
+            var glyph = icon as TextBlock ?? (icon as Viewbox)?.Child as TextBlock;
+            if (glyph != null)
+            {
+                glyph.Text = "\ueb05";
+            }
+
+            replacement.Icon = icon;
+            parent.Items[parent.Items.IndexOf(entry)] = replacement;
+        }
+
+        private static MenuItem FindMenuEntry(ItemsControl menu, string label)
+        {
+            foreach (var item in menu.Items.OfType<MenuItem>())
+            {
+                if (item.Header as string == label)
+                {
+                    return item;
+                }
+
+                var found = item.Items.Count > 0 ? FindMenuEntry(item, label) : null;
+                if (found != null)
+                {
+                    return found;
                 }
             }
 

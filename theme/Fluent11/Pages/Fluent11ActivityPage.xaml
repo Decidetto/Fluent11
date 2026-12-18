@@ -1,0 +1,453 @@
+<Grid xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:sys="clr-namespace:System;assembly=mscorlib"
+      Background="Transparent" TextElement.Foreground="{DynamicResource TextBrush}">
+    <Grid.Resources>
+        <sys:Double x:Key="Fluent11ActivityChartHeight">290</sys:Double>
+        <Style TargetType="TextBlock" BasedOn="{StaticResource BaseTextBlockStyle}" />
+        <Style x:Key="ActRowButton" TargetType="Button">
+            <Setter Property="OverridesDefaultStyle" Value="True" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Tag" Value="ActivitySelectGame" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}" CornerRadius="{DynamicResource ControlCornerRadius}"
+                                Padding="8,5" Margin="0,1">
+                            <ContentPresenter />
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource SubtleSelectedBrush}" />
+                </DataTrigger>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource SubtleHoverBrush}" />
+                </Trigger>
+                <Trigger Property="IsPressed" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource SubtlePressedBrush}" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="ActBarButton" TargetType="Button">
+            <Setter Property="OverridesDefaultStyle" Value="True" />
+            <Setter Property="WindowChrome.IsHitTestVisibleInChrome" Value="True" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Width" Value="40" />
+            <Setter Property="Height" Value="36" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid>
+                            <Border Background="{TemplateBinding Background}" CornerRadius="{DynamicResource ControlCornerRadius}" />
+                            <TextBlock Text="{TemplateBinding Content}" FontFamily="{DynamicResource FluentIconFont}" FontSize="16"
+                                       Foreground="{TemplateBinding Foreground}"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource SubtleHoverBrush}" />
+                </Trigger>
+                <Trigger Property="IsPressed" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource SubtlePressedBrush}" />
+                </Trigger>
+                <Trigger Property="IsEnabled" Value="False">
+                    <Setter Property="Foreground" Value="{DynamicResource TextBrushDarker}" />
+                    <Setter Property="Opacity" Value="0.5" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="ActViewAllLink" TargetType="Button">
+            <Setter Property="OverridesDefaultStyle" Value="True" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <StackPanel Orientation="Horizontal" Background="Transparent">
+                            <TextBlock Text="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}" VerticalAlignment="Center" />
+                            <TextBlock Text="&#xE76C;" FontFamily="{DynamicResource FluentIconFont}" FontSize="{DynamicResource FontSizeSmall}"
+                                       Foreground="{TemplateBinding Foreground}" VerticalAlignment="Center" Margin="6,1,0,0" />
+                        </StackPanel>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Opacity" Value="0.8" />
+                </Trigger>
+                <Trigger Property="IsPressed" Value="True">
+                    <Setter Property="Opacity" Value="0.6" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="ActSegmentBar" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource ControlAltFillBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource ControlStrokeBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
+            <Setter Property="Padding" Value="2" />
+            <Setter Property="Height" Value="32" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style x:Key="ActSegment" TargetType="RadioButton">
+            <Setter Property="OverridesDefaultStyle" Value="True" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="GroupName" Value="ActivityRange" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1"
+                                CornerRadius="{DynamicResource ControlCornerRadius}" Padding="14,0">
+                            <TextBlock Text="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}"
+                                       VerticalAlignment="Center" HorizontalAlignment="Center" />
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource SubtleHoverBrush}" />
+                </Trigger>
+                <Trigger Property="IsChecked" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource ControlFillBrush}" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource ControlStrokeBrush}" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="ActSessionValue" TargetType="TextBlock" BasedOn="{StaticResource Fluent11CardText}">
+            <Setter Property="TextAlignment" Value="Right" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style x:Key="ActSessionHead" TargetType="TextBlock" BasedOn="{StaticResource Fluent11CardCaption}">
+            <Setter Property="TextAlignment" Value="Right" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        </Style>
+    </Grid.Resources>
+
+    <Grid.RowDefinitions>
+        <RowDefinition Height="48" />
+        <RowDefinition Height="*" />
+    </Grid.RowDefinitions>
+
+    <Grid Grid.Row="0" Margin="0,0,146,0">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <Border x:Name="LeftSpace" Margin="0,0,12,0" />
+        <SearchBox x:Name="SearchBox" Grid.Column="1" Tag="{DynamicResource LOCSearchLabel}"
+                   Width="220" Height="32" VerticalAlignment="Center"
+                   WindowChrome.IsHitTestVisibleInChrome="True" />
+    </Grid>
+    <DockPanel Grid.Row="0" Margin="0,0,146,0">
+        <Border DockPanel.Dock="Right" Style="{StaticResource ActSegmentBar}" WindowChrome.IsHitTestVisibleInChrome="True">
+            <StackPanel Orientation="Horizontal">
+                <RadioButton x:Name="ActivityWeekTab" Style="{StaticResource ActSegment}" Content="Week" Tag="ActivityWeek" />
+                <RadioButton x:Name="ActivityMonthTab" Style="{StaticResource ActSegment}" Content="Month" Tag="ActivityMonth" />
+                <RadioButton x:Name="ActivityYearTab" Style="{StaticResource ActSegment}" Content="Year" Tag="ActivityYear" />
+            </StackPanel>
+        </Border>
+        <Grid DockPanel.Dock="Right" Margin="0,0,8,0" VerticalAlignment="Center">
+            <Button Style="{StaticResource ActBarButton}" Content="&#xE71C;" Tag="ActivityFilterMenu" ToolTip="Filter" />
+            <Ellipse Width="6" Height="6" Fill="{DynamicResource AccentBrush}" IsHitTestVisible="False"
+                     HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,8,8,0"
+                     Visibility="{Binding IsFilterActive, Converter={StaticResource BooleanToVisibilityConverter}}" />
+        </Grid>
+        <DockPanel LastChildFill="False" ClipToBounds="True">
+            <DockPanel.Style>
+                <Style TargetType="DockPanel">
+                    <Setter Property="HorizontalAlignment" Value="Left" />
+                    <Setter Property="MaxWidth" Value="{Binding ActualWidth, ElementName=LeftSpace}" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding Visibility, ElementName=SearchBox}" Value="Collapsed">
+                            <Setter Property="HorizontalAlignment" Value="Stretch" />
+                            <Setter Property="MaxWidth" Value="Infinity" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </DockPanel.Style>
+            <TextBlock DockPanel.Dock="Left" Text="Activity" Width="160" Margin="4,0,0,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                       FontSize="{DynamicResource FontSizeLarger}" FontWeight="SemiBold" />
+            <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center" WindowChrome.IsHitTestVisibleInChrome="True">
+                <Button Style="{StaticResource ActBarButton}" Content="&#xE76B;" Tag="ActivityPrevious" ToolTip="Previous" />
+                <Button Style="{StaticResource ActBarButton}" Content="&#xE76C;" Tag="ActivityNext" ToolTip="Next"
+                        IsEnabled="{Binding CanGoNext}" Margin="0,0,8,0" />
+                <TextBlock Text="{Binding PeriodTitle}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+        </DockPanel>
+    </DockPanel>
+
+    <Grid Grid.Row="1" Margin="24,20,24,0" Style="{DynamicResource Fluent11PageEntrance}">
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" MinWidth="292" />
+                <ColumnDefinition Width="1.7*" MinWidth="420" />
+            </Grid.ColumnDefinitions>
+            <Grid.Style>
+                <Style TargetType="Grid">
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding Games.Count}" Value="0">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Grid.Style>
+
+            <Border Grid.Column="0" Margin="0,-20,32,0" BorderThickness="0,0,1,0" IsHitTestVisible="False"
+                    x:Name="PanelSeparator"
+                    BorderBrush="{DynamicResource PanelSeparatorBrush}" CornerRadius="{DynamicResource ControlCornerRadius}" />
+            <DockPanel Grid.Column="0" Margin="0,0,32,0">
+                <DockPanel DockPanel.Dock="Top" LastChildFill="False">
+                    <TextBlock Text="Games" Style="{DynamicResource SectionHeaderTextBlock}" Margin="2,0,0,8" />
+                    <TextBlock Style="{StaticResource Fluent11CardCaption}" Margin="8,2,0,8" VerticalAlignment="Center"
+                               Text="{Binding Games.Count, FallbackValue=''}" />
+                </DockPanel>
+                <ItemsControl ItemsSource="{Binding Games}" Focusable="False"
+                                  VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
+                                  VirtualizingPanel.ScrollUnit="Pixel" ScrollViewer.CanContentScroll="True">
+                        <ItemsControl.Template>
+                            <ControlTemplate TargetType="ItemsControl">
+                                <ScrollViewer CanContentScroll="True" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto"
+                                              Padding="0,0,8,0">
+                                    <ItemsPresenter Margin="0,0,0,16" />
+                                </ScrollViewer>
+                            </ControlTemplate>
+                        </ItemsControl.Template>
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <VirtualizingStackPanel />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button Style="{StaticResource ActRowButton}">
+                                    <DockPanel>
+                                        <Border DockPanel.Dock="Left" Width="{DynamicResource Fluent11ListCoverWidth}" Height="32" Margin="0,0,12,0"
+                                                CornerRadius="4">
+                                            <Border.Background>
+                                                <ImageBrush ImageSource="{Binding Converter={StaticResource Fluent11ListArtConverter}}"
+                                                            Stretch="UniformToFill" RenderOptions.BitmapScalingMode="Fant" />
+                                            </Border.Background>
+                                            <Border CornerRadius="4" Style="{DynamicResource ImageStrokeOverlay}" />
+                                        </Border>
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding TimeText}" Style="{StaticResource Fluent11CardText}"
+                                                   VerticalAlignment="Center" Margin="8,0,0,0" />
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Name}" Style="{StaticResource Fluent11CardText}" />
+                                            <TextBlock Text="{Binding SessionsText}" Style="{StaticResource Fluent11CardCaption}" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+            </DockPanel>
+
+            <DockPanel Grid.Column="1" Margin="0,0,0,16">
+                <DockPanel DockPanel.Dock="Top" LastChildFill="False">
+                    <TextBlock Text="Play time" Style="{DynamicResource SectionHeaderTextBlock}" Margin="2,0,0,8" />
+                    <TextBlock Text="{Binding TotalText}" Style="{StaticResource Fluent11CardCaption}" Margin="8,2,0,8" VerticalAlignment="Center" />
+                </DockPanel>
+                <Border DockPanel.Dock="Top" Style="{DynamicResource SurfaceCard}" Padding="20,14" Height="160" Margin="0,0,0,0">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <ItemsControl x:Name="ActivityBars" Grid.Row="0" ItemsSource="{Binding Bars}" Focusable="False">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <UniformGrid Rows="1" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border x:Name="Column" Background="Transparent" CornerRadius="2,2,0,0" Tag="ActivityBar"
+                                            ToolTip="{Binding Tip}" ToolTipService.InitialShowDelay="100">
+                                        <Grid Margin="1.5,4,1.5,0" MaxWidth="28">
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="{Binding Empty}" />
+                                                <RowDefinition Height="{Binding Filled}" />
+                                            </Grid.RowDefinitions>
+                                            <Border Grid.Row="1" CornerRadius="2,2,0,0" Background="{DynamicResource AccentBrush}" />
+                                        </Grid>
+                                    </Border>
+                                    <DataTemplate.Triggers>
+                                        <Trigger SourceName="Column" Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="Column" Property="Background" Value="{DynamicResource SubtleHoverBrush}" />
+                                        </Trigger>
+                                        <DataTrigger Binding="{Binding Clickable}" Value="True">
+                                            <Setter TargetName="Column" Property="Cursor" Value="Hand" />
+                                        </DataTrigger>
+                                    </DataTemplate.Triggers>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <Border Grid.Row="1" Height="1" Background="{DynamicResource ProgressTrackBrush}" />
+                        <DockPanel Grid.Row="2" Margin="0,4,0,0">
+                            <TextBlock DockPanel.Dock="Right" Text="{Binding AxisEnd}" Style="{StaticResource Fluent11CardCaption}" />
+                            <TextBlock Text="{Binding AxisStart}" Style="{StaticResource Fluent11CardCaption}" />
+                        </DockPanel>
+                        <Popup x:Name="DayFlyout" StaysOpen="True" AllowsTransparency="{DynamicResource Fluent11PopupTransparent}"
+                               PopupAnimation="None" Focusable="False">
+                            <Grid Style="{DynamicResource PopupRoot}">
+                                <Border x:Name="FlyoutShadow" Style="{DynamicResource PopupShadow}" />
+                                <Border x:Name="FlyoutCard" Style="{DynamicResource PopupBorder}" Width="340" Padding="8,12,4,8">
+                                    <DockPanel>
+                                        <TextBlock DockPanel.Dock="Top" Text="{Binding Title}" FontWeight="SemiBold" Margin="8,0,12,6" />
+                                        <ItemsControl ItemsSource="{Binding Items}" Focusable="False" MaxHeight="400"
+                                                      VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.ScrollUnit="Pixel"
+                                                      ScrollViewer.CanContentScroll="True">
+                                            <ItemsControl.Template>
+                                                <ControlTemplate TargetType="ItemsControl">
+                                                    <ScrollViewer CanContentScroll="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                                                                  Focusable="False" Padding="0,0,4,0">
+                                                        <ItemsPresenter />
+                                                    </ScrollViewer>
+                                                </ControlTemplate>
+                                            </ItemsControl.Template>
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <VirtualizingStackPanel />
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Button Style="{StaticResource ActRowButton}" Tag="ActivityFlyoutGame">
+                                                        <DockPanel>
+                                                            <Border DockPanel.Dock="Left" Width="{DynamicResource Fluent11ListCoverWidth}" Height="32" Margin="0,0,12,0"
+                                                                    CornerRadius="4">
+                                                                <Border.Background>
+                                                                    <ImageBrush ImageSource="{Binding Converter={StaticResource Fluent11ListArtConverter}}"
+                                                                                Stretch="UniformToFill" RenderOptions.BitmapScalingMode="Fant" />
+                                                                </Border.Background>
+                                                                <Border CornerRadius="4" Style="{DynamicResource ImageStrokeOverlay}" />
+                                                            </Border>
+                                                            <TextBlock DockPanel.Dock="Right" Text="{Binding Duration}" Style="{StaticResource Fluent11CardText}"
+                                                                       VerticalAlignment="Center" Margin="8,0,0,0" />
+                                                            <StackPanel VerticalAlignment="Center">
+                                                                <TextBlock Text="{Binding Name}" Style="{StaticResource Fluent11CardText}" />
+                                                                <TextBlock Text="{Binding Time}" Style="{StaticResource Fluent11CardCaption}" />
+                                                            </StackPanel>
+                                                        </DockPanel>
+                                                    </Button>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </DockPanel>
+                                </Border>
+                            </Grid>
+                        </Popup>
+                    </Grid>
+                </Border>
+                <ContentControl x:Name="ActivityChartHost" DockPanel.Dock="Bottom" Focusable="False" />
+                <DockPanel DockPanel.Dock="Top">
+                    <Button DockPanel.Dock="Right" Style="{StaticResource ActViewAllLink}" Content="View all" Tag="ActivityOpenWindow"
+                            ToolTip="All sessions of this game" VerticalAlignment="Bottom" Margin="16,0,2,10" />
+                    <TextBlock Text="{Binding SelectedGame.Name, StringFormat='Sessions · {0}', FallbackValue='Sessions'}"
+                               Style="{DynamicResource SectionHeaderTextBlock}" TextTrimming="CharacterEllipsis" />
+                </DockPanel>
+                <Border Style="{DynamicResource SurfaceCard}" Padding="4">
+                    <DockPanel>
+                        <Grid DockPanel.Dock="Top" Margin="8,6,8,4">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="80" />
+                                <ColumnDefinition Width="84" />
+                                <ColumnDefinition Width="64" />
+                                <ColumnDefinition Width="64" />
+                                <ColumnDefinition Width="72" />
+                                <ColumnDefinition Width="72" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="Date" Style="{StaticResource ActSessionHead}" TextAlignment="Left" />
+                            <TextBlock Grid.Column="1" Text="Source" Style="{StaticResource ActSessionHead}" TextAlignment="Left" Margin="8,0,0,0" />
+                            <TextBlock Grid.Column="2" Text="Duration" Style="{StaticResource ActSessionHead}" />
+                            <TextBlock Grid.Column="3" Text="Ø FPS" Style="{StaticResource ActSessionHead}" />
+                            <TextBlock Grid.Column="4" Text="1% low" Style="{StaticResource ActSessionHead}" />
+                            <TextBlock Grid.Column="5" Text="CPU max" Style="{StaticResource ActSessionHead}" />
+                            <TextBlock Grid.Column="6" Text="GPU max" Style="{StaticResource ActSessionHead}" />
+                        </Grid>
+                        <ItemsControl ItemsSource="{Binding SelectedGame.Sessions}" Focusable="False"
+                                      VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
+                                      VirtualizingPanel.ScrollUnit="Pixel" ScrollViewer.CanContentScroll="True">
+                            <ItemsControl.Template>
+                                <ControlTemplate TargetType="ItemsControl">
+                                    <ScrollViewer CanContentScroll="True" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                                        <ItemsPresenter />
+                                    </ScrollViewer>
+                                </ControlTemplate>
+                            </ItemsControl.Template>
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <VirtualizingStackPanel />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button Style="{StaticResource ActRowButton}" Tag="ActivitySelectSession">
+                                        <Grid Height="26">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="80" />
+                                                <ColumnDefinition Width="84" />
+                                                <ColumnDefinition Width="64" />
+                                                <ColumnDefinition Width="64" />
+                                                <ColumnDefinition Width="72" />
+                                                <ColumnDefinition Width="72" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Grid.Column="0" Text="{Binding DateText}" Style="{StaticResource ActSessionValue}" TextAlignment="Left" />
+                                            <TextBlock Grid.Column="1" Text="{Binding SourceText}" ToolTip="{Binding SourceText}" Style="{StaticResource ActSessionValue}"
+                                                       TextAlignment="Left" TextTrimming="CharacterEllipsis" Margin="8,0,0,0" />
+                                            <TextBlock Grid.Column="2" Text="{Binding DurationText}" Style="{StaticResource ActSessionValue}" />
+                                            <TextBlock Grid.Column="3" Text="{Binding FpsText}" Style="{StaticResource ActSessionValue}" />
+                                            <TextBlock Grid.Column="4" Text="{Binding FpsLowText}" Style="{StaticResource ActSessionValue}" />
+                                            <TextBlock Grid.Column="5" Text="{Binding CpuTempText}" Style="{StaticResource ActSessionValue}" />
+                                            <TextBlock Grid.Column="6" Text="{Binding GpuTempText}" Style="{StaticResource ActSessionValue}" />
+                                        </Grid>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </DockPanel>
+                </Border>
+            </DockPanel>
+        </Grid>
+
+        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="24" IsHitTestVisible="False">
+            <StackPanel.Style>
+                <Style TargetType="StackPanel">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding Games.Count}" Value="0">
+                            <Setter Property="Visibility" Value="Visible" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </StackPanel.Style>
+            <TextBlock Text="&#xEB05;" FontFamily="{DynamicResource FluentIconFont}" FontSize="44" HorizontalAlignment="Center"
+                       Foreground="{DynamicResource TextBrushDarker}" Margin="0,0,0,16" />
+            <TextBlock Text="No activity to show" TextAlignment="Center" TextWrapping="Wrap" HorizontalAlignment="Center"
+                       FontSize="{DynamicResource FontSizeLarge}" FontWeight="SemiBold" />
+            <TextBlock Text="{Binding EmptyText}" TextAlignment="Center" TextWrapping="Wrap" HorizontalAlignment="Center" Margin="0,4,0,0"
+                       Foreground="{DynamicResource TextBrushDarker}" />
+        </StackPanel>
+    </Grid>
+</Grid>

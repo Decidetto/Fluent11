@@ -11,7 +11,6 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Data;
-using System.Windows.Input;
 using System.Windows.Markup;
 using System.Windows.Threading;
 
@@ -39,9 +38,8 @@ namespace Fluent11Helper
         private Guid filterId;
         private string filterName;
 
-        private Popup flyout;
+        private PageFlyout flyout;
         private readonly StatsFlyoutModel flyoutModel = new StatsFlyoutModel();
-        private Window flyoutWindow;
 
         public StatisticsPage(IPlayniteAPI api, string themeDir, Func<Fluent11HelperSettings> settings, Action saveSettings)
         {
@@ -91,16 +89,12 @@ namespace Fluent11Helper
                 PageTools.InsertWidget(host.Content as FrameworkElement, "StatsOverviewWidget", themeDir, OverviewWidgetFile);
                 ConnectSourcesTabs(PageTools.InsertWidget(host.Content as FrameworkElement, "StatsSourcesWidget", themeDir, SourcesWidgetFile));
 
-                flyout = (host.Content as FrameworkElement)?.FindName("GameFlyout") as Popup;
-                if (flyout != null)
+                if ((host.Content as FrameworkElement)?.FindName("GameFlyout") is Popup popup)
                 {
-                    flyout.Closed += (s, e) => DetachFlyoutWindow();
-                    flyout.DataContext = flyoutModel;
-                    flyout.Placement = PlacementMode.Custom;
-                    flyout.CustomPopupPlacementCallback = (popupSize, targetSize, offset) =>
+                    flyout = new PageFlyout(popup, (popupSize, targetSize, offset) =>
                     {
-                        var scale = flyout.PlacementTarget is System.Windows.Media.Visual target ? System.Windows.Media.VisualTreeHelper.GetDpi(target).DpiScaleX : 1.0;
-                        var acrylic = !flyout.AllowsTransparency;
+                        var scale = popup.PlacementTarget is System.Windows.Media.Visual target ? System.Windows.Media.VisualTreeHelper.GetDpi(target).DpiScaleX : 1.0;
+                        var acrylic = !popup.AllowsTransparency;
                         var right = acrylic ? 0 : -8 * scale;
                         var gap = acrylic ? 4 * scale : 0;
                         return new[]
@@ -108,13 +102,13 @@ namespace Fluent11Helper
                             new CustomPopupPlacement(new Point(targetSize.Width - popupSize.Width - right, targetSize.Height + gap), PopupPrimaryAxis.Horizontal),
                             new CustomPopupPlacement(new Point(targetSize.Width - popupSize.Width - right, -popupSize.Height - gap), PopupPrimaryAxis.Horizontal)
                         };
-                    };
-                    if (flyout.FindName("FlyoutPlay") is ButtonBase play)
+                    });
+                    if (popup.FindName("FlyoutPlay") is ButtonBase play)
                     {
                         play.Click += (s, e) => RunFlyoutAction(game => { if (game.IsInstalled) api.StartGame(game.Id); else api.InstallGame(game.Id); });
                     }
 
-                    if (flyout.FindName("FlyoutLibrary") is ButtonBase library)
+                    if (popup.FindName("FlyoutLibrary") is ButtonBase library)
                     {
                         library.Click += (s, e) => RunFlyoutAction(game =>
                         {
@@ -122,14 +116,7 @@ namespace Fluent11Helper
                             api.MainView.SelectGame(game.Id);
                         });
                     }
-                    ((host.Content as FrameworkElement)?.FindName("GameList") as UIElement)?.AddHandler(
-                        ScrollViewer.ScrollChangedEvent, new ScrollChangedEventHandler((s, e) =>
-                        {
-                            if (e.VerticalChange != 0 || e.ViewportHeightChange != 0)
-                            {
-                                CloseFlyout();
-                            }
-                        }));
+
                     host.IsVisibleChanged += (s, e) =>
                     {
                         if (!host.IsVisible)
@@ -358,39 +345,10 @@ namespace Fluent11Helper
                 return;
             }
 
-            flyout.IsOpen = false;
-            if (!FillFlyout(game))
+            flyout.Close();
+            if (FillFlyout(game))
             {
-                return;
-            }
-
-            flyout.PlacementTarget = row;
-            UpdateFlyoutLook();
-            AcrylicPopups.WatchPopup(flyout);
-            flyout.IsOpen = true;
-            AttachFlyoutWindow(Window.GetWindow(row));
-        }
-
-        private void UpdateFlyoutLook()
-        {
-            if (!(flyout.FindName("FlyoutShadow") is Border shadow) || !(flyout.FindName("FlyoutCard") is Border card))
-            {
-                return;
-            }
-
-            if (!flyout.AllowsTransparency)
-            {
-                shadow.Visibility = Visibility.Collapsed;
-                card.Margin = new Thickness(0);
-                card.SetResourceReference(Border.BorderBrushProperty, "PopupAcrylicBorderBrush");
-                card.SetResourceReference(Border.BackgroundProperty, "PopupAcrylicBrush");
-            }
-            else
-            {
-                shadow.ClearValue(UIElement.VisibilityProperty);
-                card.ClearValue(FrameworkElement.MarginProperty);
-                card.ClearValue(Border.BorderBrushProperty);
-                card.ClearValue(Border.BackgroundProperty);
+                flyout.Open(row, flyoutModel);
             }
         }
 
@@ -504,70 +462,7 @@ namespace Fluent11Helper
 
         private void CloseFlyout()
         {
-            if (flyout?.IsOpen == true)
-            {
-                flyout.IsOpen = false;
-            }
-        }
-
-        private void AttachFlyoutWindow(Window window)
-        {
-            DetachFlyoutWindow();
-            flyoutWindow = window;
-            if (window == null)
-            {
-                return;
-            }
-
-            window.PreviewMouseDown += OnWindowMouseDown;
-            window.PreviewKeyDown += OnWindowKeyDown;
-            window.Deactivated += OnWindowChanged;
-            window.LocationChanged += OnWindowChanged;
-            window.SizeChanged += OnWindowChanged;
-        }
-
-        private void DetachFlyoutWindow()
-        {
-            if (flyoutWindow == null)
-            {
-                return;
-            }
-
-            flyoutWindow.PreviewMouseDown -= OnWindowMouseDown;
-            flyoutWindow.PreviewKeyDown -= OnWindowKeyDown;
-            flyoutWindow.Deactivated -= OnWindowChanged;
-            flyoutWindow.LocationChanged -= OnWindowChanged;
-            flyoutWindow.SizeChanged -= OnWindowChanged;
-            flyoutWindow = null;
-        }
-
-        private void OnWindowMouseDown(object sender, MouseButtonEventArgs e)
-        {
-            if (flyout.Child?.IsMouseOver == true)
-            {
-                return;
-            }
-
-            if ((flyout.PlacementTarget as UIElement)?.IsMouseOver == true)
-            {
-                e.Handled = true;
-            }
-
-            CloseFlyout();
-        }
-
-        private void OnWindowKeyDown(object sender, KeyEventArgs e)
-        {
-            if (e.Key == Key.Escape)
-            {
-                CloseFlyout();
-                e.Handled = true;
-            }
-        }
-
-        private void OnWindowChanged(object sender, EventArgs e)
-        {
-            CloseFlyout();
+            flyout?.Close();
         }
 
         private void ShowSortMenu(UIElement target)

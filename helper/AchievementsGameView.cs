@@ -98,6 +98,7 @@ namespace Fluent11Helper
                 }
                 control.AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler(OnClick));
                 control.AddHandler(UIElement.MouseLeftButtonUpEvent, new MouseButtonEventHandler(OnRowClick));
+                control.AddHandler(UIElement.MouseRightButtonUpEvent, new MouseButtonEventHandler(OnRowRightClick));
                 window.Dispatcher.BeginInvoke(new Action(() =>
                 {
                     if (!HideTitleBarRefresh(window))
@@ -301,6 +302,15 @@ namespace Fluent11Helper
                 menu.Items.Add(file);
             }
 
+            var gameName = API.Instance.Database.Games.Get(gameId)?.Name;
+            if (GameHasCaptures(gameName))
+            {
+                var captures = new MenuItem { Header = "Captures" };
+                captures.Click += (s, a) => OpenCaptures("OpenCapturesViewerForGame", gameName);
+                menu.Items.Add(new Separator());
+                menu.Items.Add(captures);
+            }
+
             menu.Closed += (s, a) => Mouse.Synchronize();
             AcrylicPopups.Prepare(menu);
             menu.IsOpen = true;
@@ -372,6 +382,67 @@ namespace Fluent11Helper
                 item.GetType().GetMethod("ToggleReveal", Type.EmptyTypes)?.Invoke(item, null);
                 e.Handled = true;
             }
+        }
+
+        private static void OnRowRightClick(object sender, MouseButtonEventArgs e)
+        {
+            var item = (e.OriginalSource as FrameworkElement)?.DataContext ?? (e.OriginalSource as FrameworkContentElement)?.DataContext;
+            if (!true.Equals(Reflect.GetMember(item, "HasCaptures")))
+            {
+                return;
+            }
+
+            var menu = new ContextMenu { PlacementTarget = sender as UIElement, Placement = PlacementMode.MousePoint };
+            var captures = new MenuItem { Header = "Captures" };
+            captures.Click += (s, a) => OpenCaptures("OpenCapturesViewer", item);
+            menu.Items.Add(captures);
+            menu.Closed += (s, a) => Mouse.Synchronize();
+            AcrylicPopups.Prepare(menu);
+            menu.IsOpen = true;
+            e.Handled = true;
+        }
+
+        private static bool GameHasCaptures(string gameName)
+        {
+            try
+            {
+                var service = Reflect.GetMember(PluginInstance(), "CaptureLibraryService");
+                return !string.IsNullOrEmpty(gameName)
+                    && true.Equals(service?.GetType().GetMethod("GameHasCaptures", new[] { typeof(string) })?.Invoke(service, new object[] { gameName }));
+            }
+            catch (Exception e)
+            {
+                logger.Warn(e, "Fluent 11: could not check captures of Playnite Achievements.");
+                return false;
+            }
+        }
+
+        private static void OpenCaptures(string name, object argument)
+        {
+            try
+            {
+                var plugin = PluginInstance();
+                var method = plugin?.GetType().GetMethods().FirstOrDefault(a => a.Name == name && a.GetParameters().Length == 1
+                    && a.GetParameters()[0].ParameterType.IsInstanceOfType(argument));
+                if (method == null)
+                {
+                    logger.Warn("Fluent 11: Playnite Achievements has no " + name + ".");
+                    return;
+                }
+
+                method.Invoke(plugin, new[] { argument });
+            }
+            catch (Exception e)
+            {
+                logger.Error(e, "Fluent 11: failed to open captures of Playnite Achievements.");
+            }
+        }
+
+        private static object PluginInstance()
+        {
+            return AppDomain.CurrentDomain.GetAssemblies().FirstOrDefault(a => a.GetName().Name == "PlayniteAchievements")?
+                .GetType("PlayniteAchievements.PlayniteAchievementsPlugin")?
+                .GetProperty("Instance", BindingFlags.Static | BindingFlags.Public)?.GetValue(null);
         }
 
         private static void OnClick(object sender, RoutedEventArgs e)

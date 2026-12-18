@@ -3,39 +3,6 @@
             TextElement.Foreground="{DynamicResource TextBrush}">
     <StackPanel.Resources>
         <Style TargetType="TextBlock" BasedOn="{StaticResource BaseTextBlockStyle}" />
-        <Style x:Key="AchRarityFrame" TargetType="Border">
-            <Setter Property="BorderBrush" Value="{DynamicResource PlayAch.Brush.Rarity.Common}" />
-            <Setter Property="BorderThickness" Value="2" />
-            <Setter Property="CornerRadius" Value="6" />
-            <Setter Property="Padding" Value="2" />
-            <Style.Triggers>
-                <DataTrigger Binding="{Binding Rarity}" Value="Uncommon">
-                    <Setter Property="BorderBrush" Value="{DynamicResource PlayAch.Brush.Rarity.Uncommon}" />
-                </DataTrigger>
-                <DataTrigger Binding="{Binding Rarity}" Value="Rare">
-                    <Setter Property="BorderBrush" Value="{DynamicResource PlayAch.Brush.Rarity.Rare}" />
-                </DataTrigger>
-                <DataTrigger Binding="{Binding Rarity}" Value="UltraRare">
-                    <Setter Property="BorderBrush" Value="{DynamicResource PlayAch.Brush.Rarity.UltraRare}" />
-                </DataTrigger>
-            </Style.Triggers>
-        </Style>
-        <Style x:Key="AchRarityText" TargetType="TextBlock" BasedOn="{StaticResource Fluent11CardCaption}">
-            <Setter Property="Foreground" Value="{DynamicResource PlayAch.Brush.Rarity.Common}" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Text" Value="{Binding Percent, StringFormat='{}{0:0.#} %'}" />
-            <Style.Triggers>
-                <DataTrigger Binding="{Binding Rarity}" Value="Uncommon">
-                    <Setter Property="Foreground" Value="{DynamicResource PlayAch.Brush.Rarity.Uncommon}" />
-                </DataTrigger>
-                <DataTrigger Binding="{Binding Rarity}" Value="Rare">
-                    <Setter Property="Foreground" Value="{DynamicResource PlayAch.Brush.Rarity.Rare}" />
-                </DataTrigger>
-                <DataTrigger Binding="{Binding Rarity}" Value="UltraRare">
-                    <Setter Property="Foreground" Value="{DynamicResource PlayAch.Brush.Rarity.UltraRare}" />
-                </DataTrigger>
-            </Style.Triggers>
-        </Style>
     </StackPanel.Resources>
 
     <StackPanel Orientation="Horizontal" Margin="0,0,0,9">
@@ -84,7 +51,7 @@
                                 <TextBlock Text="{Binding Game.Name}" TextWrapping="Wrap" Margin="0,6,0,0" Opacity="0.7" />
                             </StackPanel>
                         </StackPanel.ToolTip>
-                        <Border Style="{StaticResource AchRarityFrame}" Width="64" Height="64" HorizontalAlignment="Center">
+                        <Border Style="{StaticResource Fluent11AchRarityFrame}" Width="64" Height="64" HorizontalAlignment="Center">
                             <Image Stretch="UniformToFill" RenderOptions.BitmapScalingMode="Fant"
                                    Source="{Binding Icon, Converter={StaticResource ImageStringToImageConverterCached}}">
                                 <Image.Clip>
@@ -92,7 +59,7 @@
                                 </Image.Clip>
                             </Image>
                         </Border>
-                        <TextBlock Style="{StaticResource AchRarityText}" HorizontalAlignment="Center" Margin="0,6,0,0" />
+                        <TextBlock Style="{StaticResource Fluent11AchRarityText}" HorizontalAlignment="Center" Margin="0,6,0,0" />
                         <TextBlock Text="{Binding DisplayName}" Style="{StaticResource Fluent11CardCaption}"
                                    HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
                     </StackPanel>
@@ -135,7 +102,7 @@
                                 <TextBlock Text="{Binding Game.Name}" TextWrapping="Wrap" Margin="0,6,0,0" Opacity="0.7" />
                             </StackPanel>
                         </DockPanel.ToolTip>
-                        <Border DockPanel.Dock="Left" Style="{StaticResource AchRarityFrame}" Width="40" Height="40"
+                        <Border DockPanel.Dock="Left" Style="{StaticResource Fluent11AchRarityFrame}" Width="40" Height="40"
                                 BorderThickness="1.5" Padding="2" Margin="0,0,12,0">
                             <Image Stretch="UniformToFill" RenderOptions.BitmapScalingMode="Fant"
                                    Source="{Binding Icon, Converter={StaticResource ImageStringToImageConverterCached}}">
@@ -145,7 +112,7 @@
                             </Image>
                         </Border>
                         <StackPanel DockPanel.Dock="Right" Margin="8,0,0,0" VerticalAlignment="Center">
-                            <TextBlock Style="{StaticResource AchRarityText}" HorizontalAlignment="Right" />
+                            <TextBlock Style="{StaticResource Fluent11AchRarityText}" HorizontalAlignment="Right" />
                             <TextBlock Style="{StaticResource Fluent11CardCaption}" HorizontalAlignment="Right"
                                        Text="{Binding DateUnlocked, StringFormat='{}{0:d}'}" />
                         </StackPanel>

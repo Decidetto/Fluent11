@@ -69,6 +69,7 @@
     <SolidColorBrush x:Key="GlyphBrush" Color="{DynamicResource TextColor}" />
     <SolidColorBrush x:Key="HighlightGlyphBrush" Color="{DynamicResource GlyphColor}" />
     <SolidColorBrush x:Key="PopupBorderBrush" Color="{DynamicResource PopupBorderColor}" />
+    <SolidColorBrush x:Key="OverlayBorderBrush" Color="{DynamicResource OverlayBorderColor}" />
     <SolidColorBrush x:Key="TooltipBackgroundBrush" Color="{DynamicResource BackgroundToneColor}" />
     <SolidColorBrush x:Key="ButtonBackgroundBrush" Color="{DynamicResource ControlFillColor}" />
     <SolidColorBrush x:Key="GridItemBackgroundBrush" Color="{DynamicResource GridItemBackgroundColor}" />
@@ -122,19 +123,6 @@
             <DataTrigger Binding="{PluginSettings Plugin=Fluent11Helper, Path=GridOverlayFull, FallbackValue=False}" Value="True">
                 <Setter Property="Visibility" Value="Collapsed" />
             </DataTrigger>
-            <MultiDataTrigger>
-                <MultiDataTrigger.Conditions>
-                    <Condition Binding="{Binding IsVisible, RelativeSource={RelativeSource Self}}" Value="True" />
-                    <Condition Binding="{Binding Source={x:Static SystemParameters.ClientAreaAnimation}}" Value="True" />
-                </MultiDataTrigger.Conditions>
-                <MultiDataTrigger.EnterActions>
-                    <BeginStoryboard>
-                        <Storyboard>
-                            <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0" To="1" Duration="0:0:0.15" />
-                        </Storyboard>
-                    </BeginStoryboard>
-                </MultiDataTrigger.EnterActions>
-            </MultiDataTrigger>
         </Style.Triggers>
     </Style>
 

@@ -31,7 +31,7 @@
             </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
                 <DataTemplate>
-                    <Border x:Name="Column" Background="Transparent" CornerRadius="2,2,0,0"
+                    <Border x:Name="Column" Background="Transparent" CornerRadius="2,2,0,0" Tag="UnlockBar"
                             ToolTip="{Binding Tip}" ToolTipService.InitialShowDelay="100">
                         <Grid Margin="1.5,4,1.5,0" MaxWidth="20">
                             <Grid.RowDefinitions>
@@ -45,6 +45,9 @@
                         <Trigger SourceName="Column" Property="IsMouseOver" Value="True">
                             <Setter TargetName="Column" Property="Background" Value="{DynamicResource SubtleHoverBrush}" />
                         </Trigger>
+                        <DataTrigger Binding="{Binding Clickable}" Value="True">
+                            <Setter TargetName="Column" Property="Cursor" Value="Hand" />
+                        </DataTrigger>
                     </DataTemplate.Triggers>
                 </DataTemplate>
             </ItemsControl.ItemTemplate>
@@ -55,5 +58,64 @@
             <TextBlock x:Name="UnlockEnd" DockPanel.Dock="Right" Style="{StaticResource Fluent11CardCaption}" />
             <TextBlock x:Name="UnlockStart" Style="{StaticResource Fluent11CardCaption}" />
         </DockPanel>
+
+        <Popup x:Name="UnlockFlyout" StaysOpen="True" AllowsTransparency="{DynamicResource Fluent11PopupTransparent}"
+               PopupAnimation="None" Focusable="False">
+            <Grid Style="{DynamicResource PopupRoot}">
+                <Border x:Name="FlyoutShadow" Style="{DynamicResource PopupShadow}" />
+                <Border x:Name="FlyoutCard" Style="{DynamicResource PopupBorder}" Width="380" Padding="16,12,4,12">
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Top" Text="{Binding Title}" FontWeight="SemiBold" Margin="0,0,12,6" />
+                        <ItemsControl ItemsSource="{Binding Items}" Focusable="False" MaxHeight="400"
+                                      VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Standard"
+                                      VirtualizingPanel.ScrollUnit="Pixel" ScrollViewer.CanContentScroll="True">
+                            <ItemsControl.Template>
+                                <ControlTemplate TargetType="ItemsControl">
+                                    <ScrollViewer CanContentScroll="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                                                  Focusable="False" Padding="0,0,12,0">
+                                        <ItemsPresenter />
+                                    </ScrollViewer>
+                                </ControlTemplate>
+                            </ItemsControl.Template>
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <VirtualizingStackPanel />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <DockPanel Margin="0,5" Background="Transparent">
+                                        <DockPanel.ToolTip>
+                                            <StackPanel MaxWidth="320">
+                                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                                <TextBlock Text="{Binding Description}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                                <TextBlock Text="{Binding Game}" TextWrapping="Wrap" Margin="0,6,0,0" Opacity="0.7" />
+                                            </StackPanel>
+                                        </DockPanel.ToolTip>
+                                        <Border DockPanel.Dock="Left" Style="{StaticResource Fluent11AchRarityFrame}"
+                                                Width="40" Height="40" BorderThickness="1.5" Margin="0,0,12,0">
+                                            <Image Stretch="UniformToFill" RenderOptions.BitmapScalingMode="Fant"
+                                                   Source="{Binding Icon, Converter={StaticResource ImageStringToImageConverterCached}}">
+                                                <Image.Clip>
+                                                    <RectangleGeometry Rect="0,0,33,33" RadiusX="3" RadiusY="3" />
+                                                </Image.Clip>
+                                            </Image>
+                                        </Border>
+                                        <StackPanel DockPanel.Dock="Right" Margin="8,0,0,0" VerticalAlignment="Center">
+                                            <TextBlock Style="{StaticResource Fluent11AchRarityText}" HorizontalAlignment="Right" />
+                                            <TextBlock Text="{Binding Time}" Style="{StaticResource Fluent11CardCaption}" HorizontalAlignment="Right" />
+                                        </StackPanel>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Name}" Style="{StaticResource Fluent11CardText}" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Text="{Binding Game}" Style="{StaticResource Fluent11CardCaption}" TextTrimming="CharacterEllipsis" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </DockPanel>
+                </Border>
+            </Grid>
+        </Popup>
     </Grid>
 </Border>
